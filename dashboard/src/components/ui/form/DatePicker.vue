@@ -7,6 +7,7 @@ import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import lodash from 'lodash'
 import { HSDatepicker } from 'preline/non-auto'
 import { IconCalendar } from '@tabler/icons-vue'
+import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 
 // HSDatepicker espera lodash como global `_`.
 const g = window as unknown as { _?: unknown }
@@ -43,11 +44,14 @@ const onChange = (e: Event) => {
   emit('update:modelValue', value)
 }
 
+let isUnmounted = false
+
 const build = () => {
-  if (!input.value) return
+  if (isUnmounted || !input.value) return
   input.value.removeEventListener('change.hs.datepicker', onChange)
-  instance?.destroy()
+  safeDestroyPreline(instance)
   instance = null
+  ensurePrelineCollections()
   input.value.value = ''
   instance = new HSDatepicker(input.value, {
     mode: 'default',
@@ -64,8 +68,9 @@ const build = () => {
 onMounted(build)
 
 onBeforeUnmount(() => {
+  isUnmounted = true
   input.value?.removeEventListener('change.hs.datepicker', onChange)
-  instance?.destroy()
+  safeDestroyPreline(instance)
   instance = null
 })
 

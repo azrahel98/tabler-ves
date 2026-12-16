@@ -4,3 +4,5 @@
 # Configuración local de Claude Code: personal, fuera del control de versiones
 .claude/settings.local.json
 .claude/
+# Documentación/notas en Markdown: fuera del control de versiones
+*.md

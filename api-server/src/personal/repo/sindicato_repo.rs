@@ -4,13 +4,23 @@ pub async fn insertar_documento(
     tx: &mut Transaction<'_, MySql>,
     doc: &DocumentoSindicato,
 ) -> Result<u64, sqlx::Error> {
+    let tipo_id = doc
+        .tipo
+        .as_deref()
+        .and_then(|t| t.trim().parse::<i32>().ok())
+        .unwrap_or(4);
     let result = sqlx::query(
         r#"
-        INSERT INTO documento (tipo_documento_id, fecha, descripcion)
-        VALUES (4, ?, ?)
+        INSERT INTO documento (tipo_documento_id, area_id, numero, year, fecha, fecha_documento, descripcion)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         "#,
     )
+    .bind(tipo_id)
+    .bind(doc.area_id)
+    .bind(doc.numero)
+    .bind(doc.año)
     .bind(&doc.fecha)
+    .bind(&doc.fecha_documento)
     .bind(&doc.descripcion)
     .execute(&mut **tx)
     .await?;
@@ -26,6 +36,10 @@ pub async fn insertar_vinculo_sindicato(
         r#"
         INSERT INTO vinculo_sindicato (vinculo_id, sindicato_id, documento_afiliacion)
         VALUES (?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+            sindicato_id = VALUES(sindicato_id),
+            documento_afiliacion = VALUES(documento_afiliacion),
+            documento_desafiliacion = NULL
         "#,
     )
     .bind(vinculo_id)

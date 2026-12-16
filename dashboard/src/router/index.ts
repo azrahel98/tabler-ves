@@ -2,6 +2,7 @@ import { nextTick } from 'vue'
 import { HSStaticMethods } from 'preline/non-auto'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { ensurePrelineCollections } from '@/lib/preline'
 import DashboardLayout from '@/components/DashboardLayout.vue'
 const DashboardView = () => import('@/views/DashboardView.vue')
 const PerfilView = () => import('@/views/PerfilView.vue')
@@ -13,6 +14,7 @@ const CalendarioView = () => import('@/views/CalendarioView.vue')
 const DistritosView = () => import('@/views/DistritosView.vue')
 const PersonalDistritoView = () => import('@/views/PersonalDistritoView.vue')
 const PersonalAreaView = () => import('@/views/PersonalAreaView.vue')
+const SindicatosView = () => import('@/views/SindicatosView.vue')
 const ComparacionAirhspView = () => import('@/views/ComparacionAirhspView.vue')
 const UsuariosView = () => import('@/views/UsuariosView.vue')
 
@@ -71,6 +73,13 @@ const routes: RouteRecordRaw[] = [
         meta: { requiresAuth: true },
       },
       {
+        path: 'sindicatos',
+        alias: 'personal/sindicatos',
+        name: 'sindicatos',
+        component: SindicatosView,
+        meta: { requiresAuth: true },
+      },
+      {
         path: 'alerta-70',
         alias: ['jubilacion-70', 'personal/alerta-70'],
         name: 'alerta-70',
@@ -118,38 +127,35 @@ export const router = createRouter({
   sensitive: true,
 })
 
-router.beforeEach((to, _from, next) => {
+ensurePrelineCollections()
+
+router.beforeEach((to) => {
   const authStore = useAuthStore()
 
   if (to.meta.requiresAuth) {
     if (!authStore.checkAuth()) {
-      next({ name: 'iniciar-sesion' })
-      return
+      return { name: 'iniciar-sesion' }
     }
     if (to.meta.requiresSuperAdmin && !authStore.isSuperAdmin) {
-      next({ name: 'panel' })
-      return
+      return { name: 'panel' }
     }
-    next()
-    return
+    return true
   }
 
   if (to.name === 'iniciar-sesion' || to.path === '/login' || to.path === '/iniciar-sesion') {
     if (authStore.checkAuth()) {
-      next({ name: 'panel' })
-      return
+      return { name: 'panel' }
     }
-    next()
-    return
+    return true
   }
 
-  next()
+  return true
 })
 
 
 router.afterEach(async (_to, _from, failure) => {
   if (failure) return
   await nextTick()
-  HSStaticMethods.cleanCollection(['dropdown', 'tooltip', 'tabs', 'collapse', 'accordion'])
+  ensurePrelineCollections()
   HSStaticMethods.autoInit(['dropdown', 'tooltip', 'tabs', 'collapse', 'accordion'])
 })

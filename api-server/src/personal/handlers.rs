@@ -1471,6 +1471,38 @@ pub async fn buscar_regimenes(data: web::Data<AppState>) -> Result<impl Responde
         .collect();
     Ok(HttpResponse::Ok().json(resultado))
 }
+pub async fn buscar_sindicatos(data: web::Data<AppState>) -> Result<impl Responder, ApiError> {
+    let sindicatos = sqlx::query(
+        r#"
+        SELECT
+            s.id,
+            s.nombre,
+            COUNT(CASE WHEN v.estado = 'activo' AND vs.documento_desafiliacion IS NULL THEN 1 END) AS cantidad
+        FROM sindicato s
+        LEFT JOIN vinculo_sindicato vs ON vs.sindicato_id = s.id
+        LEFT JOIN vinculo v ON v.id = vs.vinculo_id
+        GROUP BY s.id, s.nombre
+        ORDER BY s.id
+        "#,
+    )
+    .fetch_all(&data.db)
+    .await
+    .map_err(|e| {
+        eprintln!("Database error: {:?}", e);
+        ApiError::InternalError("Error al obtener sindicatos".into())
+    })?;
+    let resultado: Vec<Value> = sindicatos
+        .iter()
+        .map(|row| {
+            json!({
+                "id": row.get::<i32, _>("id"),
+                "nombre": row.get::<String, _>("nombre"),
+                "cantidad": row.try_get::<i64, _>("cantidad").unwrap_or(0),
+            })
+        })
+        .collect();
+    Ok(HttpResponse::Ok().json(resultado))
+}
 #[derive(Deserialize, Validate)]
 pub struct ActivosPorDistritoBody {
     #[validate(length(min = 1, message = "El distrito es requerido"))]

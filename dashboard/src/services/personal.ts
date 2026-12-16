@@ -86,22 +86,24 @@ function getHoyDateString(): string {
 }
 
 export function getEstadoVigencia(ev: EventoVinculoDetalle): EstadoVigenciaEvento {
+  const estadoNormalizado = (ev.estado ?? '').toLowerCase().trim()
+  const tieneDocSalida = Boolean(
+    ev.doc_salida_id || ev.fecha_salida || (ev.numero_doc_salida && ev.numero_doc_salida.trim()),
+  )
+  if (tieneDocSalida || (estadoNormalizado && estadoNormalizado !== 'activo')) {
+    return 'cerrado'
+  }
   if (ev.estado_vigencia && ESTADOS_VIGENCIA_VALIDOS.has(ev.estado_vigencia)) {
     return ev.estado_vigencia as EstadoVigenciaEvento
   }
-  const estadoNormalizado = (ev.estado ?? '').toLowerCase().trim()
   if (!ev.fecha_desde && !ev.fecha_hasta) {
-    return estadoNormalizado === 'activo' ? 'sin_fechas' : 'cerrado'
+    return 'sin_fechas'
   }
   const hoy = getHoyDateString()
   if (ev.fecha_desde && ev.fecha_desde.substring(0, 10) > hoy) {
     return 'futuro'
   }
   if (ev.fecha_hasta && ev.fecha_hasta.substring(0, 10) < hoy) {
-    const tieneDocSalida = Boolean(ev.doc_salida_id || (ev.numero_doc_salida && ev.numero_doc_salida.trim()))
-    if (tieneDocSalida || estadoNormalizado !== 'activo') {
-      return 'cerrado'
-    }
     return 'vencido'
   }
   return 'vigente'
@@ -294,6 +296,14 @@ export async function buscarTrabajadores(
     }
     return []
   }
+}
+
+export async function buscarTrabajadoresActivos(
+  nombre: string,
+  signal?: AbortSignal,
+): Promise<PersonalSearchResult[]> {
+  const resultados = await buscarTrabajadores(nombre, signal)
+  return resultados.filter((r) => r.estado?.toLowerCase() === 'activo')
 }
 
 export async function updatePersonalPerfil(perfil: PersonalPerfil): Promise<boolean> {
@@ -818,3 +828,145 @@ export async function fetchPersonalPorArea(
   const data = await api<PersonaArea[]>(`/api/dash/activos/area?${query}`)
   return Array.isArray(data) ? data : []
 }
+
+export interface SindicatoOption {
+  id: number
+  nombre: string
+  cantidad?: number
+}
+
+export interface PersonaSindicato {
+  vinculo_id?: number | null
+  dni: string
+  nombre: string
+  ingreso: string | null
+  renuncia: string | null
+  area: string | null
+  cargo: string | null
+  sindicato_id?: number | null
+  sindicato: string | null
+  regimen: string | null
+  avatar?: string | null
+  documento_afiliacion?: number | null
+}
+
+export interface VinculoSindicatoItem {
+  id_vinculo: number
+  dni: string
+}
+
+export interface AgregarSindicatoPayload {
+  tipoDocumento?: string | null
+  areaId?: number | null
+  numeroDocumento?: number | null
+  añoDocumento?: number | null
+  fecha: string
+  fechaDocumento?: string | null
+  descripcion: string
+  sindicato: number
+  vinculos: VinculoSindicatoItem[]
+}
+
+export interface EliminarSindicatoPayload {
+  vinculo_id: number
+  dni: string
+  tipoDocumento?: string | null
+  numeroDocumento?: number | null
+  añoDocumento?: number | null
+  fecha: string
+  fechaDocumento?: string | null
+  descripcion: string
+}
+
+export async function fetchSindicatosCatalogo(): Promise<SindicatoOption[]> {
+  try {
+    const data = await api<SindicatoOption[]>('/personal/buscar_sindicatos')
+    if (Array.isArray(data) && data.length > 0) return data
+  } catch {
+    // Fallback para backends donde aún no esté desplegado /personal/buscar_sindicatos
+  }
+
+  const encontrados: SindicatoOption[] = []
+  let resumenPorSindicato: { nombre: string; cantidad: number }[] = []
+
+  try {
+    const res = await api<{ por_sindicato?: { nombre: string; cantidad: number }[] }>('/api/dash/resumen')
+    if (Array.isArray(res?.por_sindicato)) {
+      resumenPorSindicato = res.por_sindicato
+    }
+  } catch {
+    // Ignorar error de resumen
+  }
+
+  const probes = await Promise.all(
+    [1, 2, 3, 4, 5].map(async (id) => {
+      try {
+        const rows = await api<PersonaSindicato[]>(`/api/dash/activos/sindicato?sindicato_id=${id}`)
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].sindicato) {
+          return {
+            id,
+            nombre: rows[0].sindicato,
+            cantidad: rows.length,
+          }
+        }
+      } catch {
+        // ID no existe o sin filas
+      }
+      return null
+    }),
+  )
+
+  for (const p of probes) {
+    if (p && !encontrados.some((e) => e.id === p.id)) {
+      encontrados.push(p)
+    }
+  }
+
+  for (const item of resumenPorSindicato) {
+    if (!encontrados.some((e) => e.nombre.toLowerCase() === item.nombre.toLowerCase())) {
+      const nextId = encontrados.length > 0 ? Math.max(...encontrados.map((e) => e.id)) + 1 : 1
+      encontrados.push({
+        id: nextId,
+        nombre: item.nombre,
+        cantidad: item.cantidad,
+      })
+    }
+  }
+
+  return encontrados
+}
+
+export async function fetchPersonalPorSindicato(
+  filtro: { sindicatoId: number } | { sindicato: string },
+): Promise<PersonaSindicato[]> {
+  const query =
+    'sindicatoId' in filtro
+      ? `sindicato_id=${filtro.sindicatoId}`
+      : `sindicato=${encodeURIComponent(filtro.sindicato)}`
+  const data = await api<PersonaSindicato[]>(`/api/dash/activos/sindicato?${query}`)
+  return Array.isArray(data) ? data : []
+}
+
+export async function fetchPersonalActivos(): Promise<PersonaSindicato[]> {
+  try {
+    const data = await api<PersonaSindicato[]>('/api/dash/activos')
+    return Array.isArray(data) ? data : []
+  } catch {
+    return []
+  }
+}
+
+export async function agregarSindicatoMasivo(payload: AgregarSindicatoPayload): Promise<string> {
+  return await api<string>('/personal/agregar_sindicato', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+export async function desafiliarSindicato(payload: EliminarSindicatoPayload): Promise<string> {
+  return await api<string>(`/personal/eliminar_sindicato/${payload.vinculo_id}`, {
+    method: 'DELETE',
+    body: payload,
+  })
+}
+

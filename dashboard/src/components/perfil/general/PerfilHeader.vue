@@ -15,6 +15,7 @@ import {
   IconFileText,
   IconHistory,
   IconCheck,
+  IconX,
   IconCopy,
 } from '@tabler/icons-vue'
 
@@ -42,6 +43,10 @@ const emit = defineEmits<{
 }>()
 
 const avatarError = ref<boolean>(false)
+
+const esVinculoActivo = computed(() => {
+  return props.vinculoActivo?.estado?.toLowerCase() === 'activo'
+})
 
 const avatarUrl = computed(() => {
   const dni = props.perfil?.dni || props.currentDni
@@ -98,10 +103,10 @@ const handleTabKeyDown = (event: KeyboardEvent) => {
         </div>
         <span
           class="absolute bottom-0.5 right-0.5 size-4.5 rounded-full ring-2 ring-card flex items-center justify-center text-white"
-          :class="vinculoActivo ? 'bg-emerald-500' : 'bg-muted-foreground'"
-          :title="vinculoActivo ? 'Vínculo laboral activo' : 'Sin vínculo activo'">
-          <IconCheck v-if="vinculoActivo" class="size-2.5" :stroke-width="3" />
-          <IconUser v-else class="size-2.5" />
+          :class="esVinculoActivo ? 'bg-emerald-500' : 'bg-muted-foreground'"
+          :title="esVinculoActivo ? 'Vínculo laboral activo' : 'Vínculo laboral inactivo'">
+          <IconCheck v-if="esVinculoActivo" class="size-2.5" :stroke-width="3" />
+          <IconX v-else class="size-2.5" :stroke-width="3" />
         </span>
       </div>
 

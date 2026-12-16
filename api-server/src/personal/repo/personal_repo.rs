@@ -235,17 +235,16 @@ pub async fn get_eventos_by_vinculo_id(
             ev.fecha_hasta,
             CAST(
                 CASE
-                    WHEN ev.fecha_desde IS NULL AND ev.fecha_hasta IS NULL
-                        THEN CASE WHEN ev.estado = 'activo' THEN 'sin_fechas' ELSE 'cerrado' END
+                    WHEN ev.documento_salida IS NOT NULL OR ev.estado <> 'activo' THEN 'cerrado'
+                    WHEN ev.fecha_desde IS NULL AND ev.fecha_hasta IS NULL THEN 'sin_fechas'
                     WHEN ev.fecha_desde IS NOT NULL AND ev.fecha_desde > CURDATE() THEN 'futuro'
-                    WHEN ev.fecha_hasta IS NOT NULL AND ev.fecha_hasta < CURDATE()
-                        THEN CASE WHEN ev.documento_salida IS NOT NULL OR ev.estado <> 'activo' THEN 'cerrado' ELSE 'vencido' END
+                    WHEN ev.fecha_hasta IS NOT NULL AND ev.fecha_hasta < CURDATE() THEN 'vencido'
                     ELSE 'vigente'
                 END AS CHAR
             ) AS estado_vigencia,
             CAST(
                 CASE
-                    WHEN ev.fecha_hasta IS NULL THEN NULL
+                    WHEN ev.documento_salida IS NOT NULL OR ev.estado <> 'activo' OR ev.fecha_hasta IS NULL THEN NULL
                     ELSE DATEDIFF(ev.fecha_hasta, CURDATE())
                 END AS SIGNED
             ) AS dias_para_vencer

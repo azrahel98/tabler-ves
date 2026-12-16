@@ -9,6 +9,7 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { HSStepper } from 'preline/non-auto'
 import { IconCheck, IconArrowLeft, IconArrowRight } from '@tabler/icons-vue'
 import Button from '@/components/ui/button/Button.vue'
+import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 
 const props = withDefaults(
   defineProps<{
@@ -27,6 +28,7 @@ let instance: HSStepper | null = null
 
 onMounted(() => {
   if (!root.value) return
+  ensurePrelineCollections()
   const stepper = new HSStepper(root.value)
   instance = stepper
 
@@ -51,7 +53,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  instance?.destroy()
+  safeDestroyPreline(instance)
   instance = null
 })
 </script>

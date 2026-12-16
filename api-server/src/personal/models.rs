@@ -148,6 +148,8 @@ pub struct DocumentoSindicato {
     pub id: Option<i32>,
     #[serde(rename = "tipoDocumento")]
     pub tipo: Option<String>,
+    #[serde(rename = "areaId", alias = "area_id")]
+    pub area_id: Option<i32>,
     #[serde(rename = "numeroDocumento")]
     pub numero: Option<i32>,
     #[serde(rename = "añoDocumento")]

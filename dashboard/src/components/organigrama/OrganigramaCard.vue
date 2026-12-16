@@ -12,6 +12,7 @@ export interface CardNodeData {
   area: string
   jefe?: string | null
   dni?: string | null
+  condicion?: string | null
   subgerencias?: CardNodeData[]
 }
 

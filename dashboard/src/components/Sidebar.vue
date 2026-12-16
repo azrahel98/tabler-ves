@@ -14,6 +14,7 @@ import {
   IconMap,
   IconFileSpreadsheet,
   IconUsersGroup,
+  IconShieldCheck,
 } from '@tabler/icons-vue'
 
 withDefaults(
@@ -118,6 +119,14 @@ const authStore = useAuthStore()
           :title="isCollapsed ? 'Nuevo Registro' : undefined" @click="emit('close')">
           <IconUserPlus class="shrink-0" :class="isCollapsed ? 'lg:size-5 size-3.5' : 'size-3.5'" :stroke-width="1.6" />
           <span :class="isCollapsed ? 'lg:hidden truncate' : 'truncate'">Nuevo Servidor</span>
+        </router-link>
+
+        <router-link to="/sindicatos"
+          class="flex items-center rounded-lg text-meta font-medium transition-colors text-sidebar-nav-foreground hover:bg-sidebar-nav-hover"
+          :class="isCollapsed ? 'lg:justify-center lg:px-0 px-3 py-2' : 'px-2.5 py-1.5 gap-2'"
+          :title="isCollapsed ? 'Sindicatos' : undefined" @click="emit('close')">
+          <IconShieldCheck class="shrink-0" :class="isCollapsed ? 'lg:size-5 size-3.5' : 'size-3.5'" :stroke-width="1.6" />
+          <span :class="isCollapsed ? 'lg:hidden truncate' : 'truncate'">Sindicatos</span>
         </router-link>
 
         <router-link to="/calendario"

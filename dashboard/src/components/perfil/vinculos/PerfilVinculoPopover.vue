@@ -7,6 +7,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { HSTooltip } from 'preline/non-auto'
 import Badge from '@/components/ui/badge/Badge.vue'
+import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 import {
   getVinculoStatusType,
   getTipoEventoLabel,
@@ -49,11 +50,14 @@ const root = ref<HTMLElement | null>(null)
 let instance: HSTooltip | null = null
 
 onMounted(() => {
-  if (root.value) instance = new HSTooltip(root.value)
+  if (root.value) {
+    ensurePrelineCollections()
+    instance = new HSTooltip(root.value)
+  }
 })
 
 onBeforeUnmount(() => {
-  instance?.destroy()
+  safeDestroyPreline(instance)
   instance = null
 })
 

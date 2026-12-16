@@ -358,15 +358,18 @@ pub async fn get_personal_activo_sindicato(
     let mut query = String::from(
         r#"
 select
+  v.id as vinculo_id,
   cast(p.dni as char) dni,
   concat(p.apaterno, ' ', p.amaterno, ' ', p.nombre) nombre,
   dc.fecha ingreso,
   dcs.fecha renuncia,
   ar.nombre area,
   cr.nombre cargo,
+  s.id as sindicato_id,
   s.nombre sindicato,
   rg.nombre regimen,
-  p.avatar as avatar
+  p.avatar as avatar,
+  vs.documento_afiliacion
 from
   vinculo v
   inner join persona p on v.dni = p.dni
@@ -379,6 +382,7 @@ from
   inner join sindicato s on vs.sindicato_id = s.id
 where
   v.estado = 'activo'
+  and vs.documento_desafiliacion is null
 "#,
     );
 
@@ -408,15 +412,18 @@ where
             let ingreso: NaiveDate = row.get("ingreso");
             let renuncia: Option<NaiveDate> = row.try_get("renuncia").ok();
             json!({
+                "vinculo_id": row.try_get::<i32, _>("vinculo_id").ok(),
                 "dni": row.get::<String, _>("dni"),
                 "nombre": row.get::<String, _>("nombre"),
                 "ingreso": ingreso.to_string(),
                 "renuncia": renuncia.map(|d| d.to_string()),
                 "area": row.get::<String, _>("area"),
                 "cargo": row.get::<String, _>("cargo"),
+                "sindicato_id": row.try_get::<i32, _>("sindicato_id").ok(),
                 "sindicato": row.try_get::<Option<String>, _>("sindicato").unwrap_or(None),
                 "regimen": row.get::<String, _>("regimen"),
                 "avatar": row.try_get::<Option<String>, _>("avatar").unwrap_or(None),
+                "documento_afiliacion": row.try_get::<Option<i32>, _>("documento_afiliacion").unwrap_or(None),
             })
         })
         .collect();
@@ -639,22 +646,26 @@ pub async fn get_db_organi(pool: &MySqlPool) -> Result<Vec<DbOrgani>, ApiError> 
                 FROM eventovinculo ev_sub
                 INNER JOIN vinculo v_sub ON ev_sub.vinculo_id = v_sub.id
                 WHERE ev_sub.tipo_evento IN ('encargo_puesto', 'encargo_funciones', 'encargatura')
+                  AND ev_sub.estado = 'activo'
+                  AND ev_sub.documento_salida IS NULL
                   AND (
                       (ev_sub.fecha_desde IS NOT NULL
                        AND ev_sub.fecha_desde <= CURDATE()
                        AND (ev_sub.fecha_hasta IS NULL OR ev_sub.fecha_hasta >= CURDATE()))
-                      OR (ev_sub.fecha_desde IS NULL AND ev_sub.fecha_hasta IS NULL AND ev_sub.estado = 'activo')
+                      OR (ev_sub.fecha_desde IS NULL AND ev_sub.fecha_hasta IS NULL)
                   )
                   AND ev_sub.id = (
                       SELECT MAX(ev2.id)
                       FROM eventovinculo ev2
                       WHERE ev2.nueva_area_id = ev_sub.nueva_area_id
                         AND ev2.tipo_evento IN ('encargo_puesto', 'encargo_funciones', 'encargatura')
+                        AND ev2.estado = 'activo'
+                        AND ev2.documento_salida IS NULL
                         AND (
                             (ev2.fecha_desde IS NOT NULL
                              AND ev2.fecha_desde <= CURDATE()
                              AND (ev2.fecha_hasta IS NULL OR ev2.fecha_hasta >= CURDATE()))
-                            OR (ev2.fecha_desde IS NULL AND ev2.fecha_hasta IS NULL AND ev2.estado = 'activo')
+                            OR (ev2.fecha_desde IS NULL AND ev2.fecha_hasta IS NULL)
                         )
                   )
             ) ev ON a.id = ev.nueva_area_id

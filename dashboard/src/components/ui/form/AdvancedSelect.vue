@@ -8,6 +8,7 @@ import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { HSSelect } from 'preline/non-auto'
 import * as FloatingUIDOM from '@floating-ui/dom'
 import { IconChevronDown } from '@tabler/icons-vue'
+import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 
 // Con dropdownScope "window" HSSelect espera Floating UI como global.
 const fg = window as unknown as { FloatingUIDOM?: unknown }
@@ -63,10 +64,14 @@ const config = () => ({
   dropdownAutoPlacement: true,
 })
 
+let isUnmounted = false
+let rebuildQueued = false
+
 const build = () => {
-  instance?.destroy()
+  safeDestroyPreline(instance)
   instance = null
-  if (!selectEl.value) return
+  if (isUnmounted || !selectEl.value) return
+  ensurePrelineCollections()
   const el = selectEl.value
   instance = new HSSelect(el, config() as never)
   instance.on('change', (val: string | string[]) => {
@@ -77,17 +82,21 @@ const build = () => {
 }
 
 const rebuild = async () => {
-  instance?.destroy()
+  if (rebuildQueued || isUnmounted) return
+  rebuildQueued = true
+  safeDestroyPreline(instance)
   instance = null
   renderKey.value++
   await nextTick()
+  rebuildQueued = false
   build()
 }
 
 onMounted(build)
 
 onBeforeUnmount(() => {
-  instance?.destroy()
+  isUnmounted = true
+  safeDestroyPreline(instance)
   instance = null
 })
 

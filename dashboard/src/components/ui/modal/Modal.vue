@@ -13,6 +13,7 @@ const openStack: string[] = []
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId } from 'vue'
 import { HSOverlay } from 'preline/non-auto'
 import { IconX } from '@tabler/icons-vue'
+import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 
 interface Props {
   isOpen: boolean
@@ -78,6 +79,7 @@ async function sync(open: boolean) {
 
 onMounted(() => {
   if (!el.value) return
+  ensurePrelineCollections()
   instance = new HSOverlay(el.value)
   if (props.isOpen) sync(true)
 })
@@ -88,8 +90,12 @@ onBeforeUnmount(() => {
   clearTimeout(closeTimer)
   openStack.splice(0, openStack.length, ...openStack.filter((x) => x !== id))
   window.removeEventListener('keydown', onKeydown)
-  instance?.close(true)
-  instance?.destroy()
+  try {
+    instance?.close(true)
+  } catch {
+    // Ignorar errores si el overlay ya fue desmontado
+  }
+  safeDestroyPreline(instance)
   instance = null
 })
 </script>

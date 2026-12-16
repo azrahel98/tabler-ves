@@ -6,6 +6,7 @@
 import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { HSInputNumber } from 'preline/non-auto'
 import { IconMinus, IconPlus } from '@tabler/icons-vue'
+import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 
 const props = withDefaults(
   defineProps<{
@@ -34,11 +35,15 @@ const onChange = (e: Event) => {
   emit('update:modelValue', v)
 }
 
+let isUnmounted = false
+let rebuildQueued = false
+
 const build = () => {
-  if (!root.value) return
+  if (isUnmounted || !root.value) return
   root.value.removeEventListener('change.hs.inputNumber', onChange)
-  instance?.destroy()
+  safeDestroyPreline(instance)
   instance = null
+  ensurePrelineCollections()
   root.value.addEventListener('change.hs.inputNumber', onChange)
   instance = new HSInputNumber(root.value, { min: props.min, max: props.max ?? null, step: props.step } as never)
 }
@@ -46,8 +51,9 @@ const build = () => {
 onMounted(build)
 
 onBeforeUnmount(() => {
+  isUnmounted = true
   root.value?.removeEventListener('change.hs.inputNumber', onChange)
-  instance?.destroy()
+  safeDestroyPreline(instance)
   instance = null
 })
 
@@ -55,12 +61,16 @@ onBeforeUnmount(() => {
 watch(
   () => props.modelValue,
   async (val) => {
-    if (val === lastEmitted) return
+    if (val === lastEmitted || isUnmounted) return
     lastEmitted = val
-    instance?.destroy()
+    if (rebuildQueued) return
+    rebuildQueued = true
+    root.value?.removeEventListener('change.hs.inputNumber', onChange)
+    safeDestroyPreline(instance)
     instance = null
     renderKey.value++
     await nextTick()
+    rebuildQueued = false
     build()
   },
 )

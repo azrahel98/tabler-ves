@@ -90,6 +90,10 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                     web::get().to(handlers::buscar_regimenes),
                 )
                 .route(
+                    "/buscar_sindicatos",
+                    web::get().to(handlers::buscar_sindicatos),
+                )
+                .route(
                     "/encargos_vigentes",
                     web::get().to(handlers::listar_encargos_vigentes),
                 )

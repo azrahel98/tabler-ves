@@ -6,7 +6,7 @@ import PageHeader from '@/components/ui/page-header/PageHeader.vue'
 import OrganigramaCard, { type CardNodeData } from '@/components/organigrama/OrganigramaCard.vue'
 import OrganigramaBranch from '@/components/organigrama/OrganigramaBranch.vue'
 import { api } from '@/services/api'
-import { getPersonalAvatarUrl } from '@/services/personal'
+import { getPersonalAvatarUrl, fetchEncargosVigentes } from '@/services/personal'
 import {
   IconSitemap,
   IconBuildingSkyscraper,
@@ -53,12 +53,142 @@ const panStartScrollTop = ref<number>(0)
 
 let resizeObserver: ResizeObserver | null = null
 
+const CARGOS_JEFATURA = new Set([
+  'ALCALDE',
+  'GERENTE MUNICIPAL',
+  'SUBGERENTE',
+])
+
+const isEncargoVigente = (e: {
+  tipo_evento?: string | null
+  estado?: string | null
+  fecha_salida?: string | null
+  fecha_desde?: string | null
+  fecha_hasta?: string | null
+}): boolean => {
+  const tipo = (e.tipo_evento || '').toLowerCase()
+  if (!['encargatura', 'encargo_puesto', 'encargo_funciones'].includes(tipo)) return false
+  if ((e.estado || '').toLowerCase() !== 'activo') return false
+  if (e.fecha_salida) return false
+  const now = new Date()
+  const hoy = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const desde = e.fecha_desde ? e.fecha_desde.substring(0, 10) : null
+  const hasta = e.fecha_hasta ? e.fecha_hasta.substring(0, 10) : null
+  if (desde && desde > hoy) return false
+  if (hasta && hasta < hoy) return false
+  return true
+}
+
 const loadData = async () => {
   isLoading.value = true
   errorMessage.value = null
   try {
-    const data = await api<CardNodeData[]>('/api/dash/organigrama')
-    organigramaRaw.value = Array.isArray(data) ? data : []
+    const [data, encargosVigentes, eventosRaw, activosRaw] = await Promise.all([
+      api<CardNodeData[]>('/api/dash/organigrama'),
+      fetchEncargosVigentes().catch(() => null),
+      api<Array<{
+        id: number
+        tipo_evento: string
+        estado: string | null
+        nombre: string
+        dni: string
+        area_original: string
+        area_nueva: string | null
+        fecha_salida: string | null
+        fecha_desde: string | null
+        fecha_hasta: string | null
+      }>>('/api/dash/reporte_eventos').catch(() => null),
+      api<Array<{
+        dni: string
+        nombre: string
+        area: string
+        cargo: string
+      }>>('/api/dash/activos').catch(() => null),
+    ])
+
+    const tree = Array.isArray(data) ? data : []
+
+    if (encargosVigentes || eventosRaw) {
+      const encargosPorArea = new Map<string, { jefe: string; dni: string; condicion: string }>()
+      const titularesPorArea = new Map<string, { jefe: string; dni: string }>()
+
+      if (Array.isArray(activosRaw)) {
+        for (const t of activosRaw) {
+          const cargoNorm = normalize(t.cargo)
+          const areaNorm = normalize(t.area)
+          if (areaNorm && CARGOS_JEFATURA.has(cargoNorm)) {
+            titularesPorArea.set(areaNorm, { jefe: t.nombre, dni: t.dni })
+          }
+        }
+      }
+
+      if (Array.isArray(eventosRaw)) {
+        const vigentes = eventosRaw.filter(isEncargoVigente).sort((a, b) => a.id - b.id)
+        for (const ev of vigentes) {
+          const areaDestino = normalize(ev.area_nueva || ev.area_original)
+          if (!areaDestino) continue
+          const esFunciones = ev.tipo_evento.toLowerCase() === 'encargo_funciones'
+          encargosPorArea.set(areaDestino, {
+            jefe: `${ev.nombre} (${esFunciones ? 'Encargado de Funciones' : 'Encargado'})`,
+            dni: ev.dni,
+            condicion: esFunciones ? 'ENCARGADO DE FUNCIONES' : 'ENCARGADO',
+          })
+        }
+      }
+
+      if (Array.isArray(encargosVigentes)) {
+        for (const enc of encargosVigentes) {
+          const areaDestino = normalize(enc.area_encargada)
+          if (!areaDestino || !enc.encargado_nombre || !enc.encargado_dni) continue
+          const esFunciones = (enc.tipo_evento || '').toLowerCase() === 'encargo_funciones'
+          encargosPorArea.set(areaDestino, {
+            jefe: `${enc.encargado_nombre} (${esFunciones ? 'Encargado de Funciones' : 'Encargado'})`,
+            dni: enc.encargado_dni,
+            condicion: esFunciones ? 'ENCARGADO DE FUNCIONES' : 'ENCARGADO',
+          })
+        }
+      }
+
+      const reconcileNodes = (nodes: CardNodeData[]): CardNodeData[] =>
+        nodes.map((node) => {
+          const areaNorm = normalize(node.area)
+          const subgerencias = node.subgerencias ? reconcileNodes(node.subgerencias) : []
+          const encargo = encargosPorArea.get(areaNorm)
+          const esNodoEncargado =
+            (node.condicion || '').toUpperCase().includes('ENCARGADO') ||
+            /\(ENCARGAD/i.test(node.jefe || '')
+
+          if (encargo) {
+            return {
+              ...node,
+              jefe: encargo.jefe,
+              dni: encargo.dni,
+              condicion: encargo.condicion,
+              subgerencias,
+            }
+          }
+
+          if (esNodoEncargado) {
+            const titular = titularesPorArea.get(areaNorm)
+            return {
+              ...node,
+              jefe: titular ? titular.jefe : null,
+              dni: titular ? titular.dni : null,
+              condicion: titular ? 'TITULAR' : null,
+              subgerencias,
+            }
+          }
+
+          return {
+            ...node,
+            subgerencias,
+          }
+        })
+
+      organigramaRaw.value = reconcileNodes(tree)
+    } else {
+      organigramaRaw.value = tree
+    }
   } catch (err: unknown) {
     organigramaRaw.value = []
     errorMessage.value = err instanceof Error ? err.message : 'Error al cargar la estructura del organigrama.'

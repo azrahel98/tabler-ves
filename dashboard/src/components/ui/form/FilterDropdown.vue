@@ -6,6 +6,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { HSDropdown } from 'preline/non-auto'
 import { IconChevronDown, IconCheck } from '@tabler/icons-vue'
+import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 
 interface Option {
   value: string
@@ -31,11 +32,14 @@ const root = ref<HTMLElement | null>(null)
 let instance: HSDropdown | null = null
 
 onMounted(() => {
-  if (root.value) instance = new HSDropdown(root.value as ConstructorParameters<typeof HSDropdown>[0])
+  if (root.value) {
+    ensurePrelineCollections()
+    instance = new HSDropdown(root.value as ConstructorParameters<typeof HSDropdown>[0])
+  }
 })
 
 onBeforeUnmount(() => {
-  instance?.destroy()
+  safeDestroyPreline(instance)
   instance = null
 })
 
