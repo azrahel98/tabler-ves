@@ -22,6 +22,7 @@ import {
   IconId,
   IconSearch,
   IconCheck,
+  IconFileCheck,
 } from '@tabler/icons-vue'
 
 interface Props {
@@ -30,18 +31,49 @@ interface Props {
   isSaving?: boolean
   servidorNombre?: string
   servidorDni?: string
+  /**
+   * 'renuncia': cierra un vínculo vigente (cese + documento).
+   * 'docSalida': el vínculo ya figura concluido y solo falta adjuntar el
+   * documento de salida que lo formaliza.
+   */
+  modo?: 'renuncia' | 'docSalida'
 }
 
 const props = withDefaults(defineProps<Props>(), {
   isSaving: false,
   servidorNombre: '',
   servidorDni: '',
+  modo: 'renuncia',
 })
 
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'save', payload: RenunciaPayload): void
 }>()
+
+const esDocSalida = computed(() => props.modo === 'docSalida')
+
+const textos = computed(() =>
+  esDocSalida.value
+    ? {
+        titulo: 'Agregar Documento de Salida',
+        subtitulo: 'El vínculo ya figura concluido: registre el acto administrativo que lo formaliza',
+        badge: 'Sin documento de salida',
+        descripcionDefault: 'Conclusión de vínculo laboral',
+        labelFecha: 'Fecha de Cese',
+        accion: 'Guardar Documento de Salida',
+        accionCargando: 'Guardando...',
+      }
+    : {
+        titulo: 'Registrar Renuncia / Cese de Vínculo',
+        subtitulo: 'Formalización de la conclusión laboral mediante acto administrativo',
+        badge: 'Vínculo Actual',
+        descripcionDefault: 'Renuncia voluntaria',
+        labelFecha: 'Fecha de Renuncia / Cese',
+        accion: 'Confirmar Renuncia',
+        accionCargando: 'Registrando...',
+      },
+)
 
 const tiposDocumento = ref<TipoDocumentoOption[]>([])
 const areas = ref<AreaOption[]>([])
@@ -138,7 +170,7 @@ watch(
       delete formErrors.value.areaId
     } else {
       if (formData.value.descripcion === 'Registrado desde la SUNAT') {
-        formData.value.descripcion = 'Renuncia voluntaria'
+        formData.value.descripcion = textos.value.descripcionDefault
       }
       if (!formData.value.añoDocumento) {
         formData.value.añoDocumento = new Date().getFullYear()
@@ -157,14 +189,17 @@ watch(
     if (open) {
       formErrors.value = {}
       searchAreaQuery.value = ''
+      const fechaCese = props.vinculo?.fecha_salida
+        ? String(props.vinculo.fecha_salida).slice(0, 10)
+        : getTodayDateString()
       formData.value = {
         tipoDocumento: tiposDocumento.value[0]?.id || '',
         areaId: '',
         numeroDocumento: '',
         añoDocumento: new Date().getFullYear(),
-        fecha: getTodayDateString(),
+        fecha: esDocSalida.value ? fechaCese : getTodayDateString(),
         fechaValida: '',
-        descripcion: 'Renuncia voluntaria',
+        descripcion: textos.value.descripcionDefault,
       }
       await loadCatalogos()
       if (esSunat.value) {
@@ -205,7 +240,9 @@ const validateForm = (): boolean => {
   }
 
   if (!formData.value.fecha || !formData.value.fecha.trim()) {
-    errors.fecha = 'La fecha de renuncia o cese es obligatoria.'
+    errors.fecha = esDocSalida.value
+      ? 'La fecha de cese es obligatoria.'
+      : 'La fecha de renuncia o cese es obligatoria.'
   }
 
   if (!formData.value.descripcion || !formData.value.descripcion.trim()) {
@@ -240,7 +277,7 @@ const handleSubmit = () => {
 </script>
 
 <template>
-  <Modal :is-open="isOpen" @close="handleClose" title="Registrar Renuncia / Cese de Vínculo" subtitle="Formalización de la conclusión laboral mediante acto administrativo" size="xl">
+  <Modal :is-open="isOpen" @close="handleClose" :title="textos.titulo" :subtitle="textos.subtitulo" size="xl">
 
       <div class="p-4 overflow-y-auto space-y-4 flex-1">
         <div
@@ -251,6 +288,17 @@ const handleSubmit = () => {
           <span>{{ formErrors.general }}</span>
         </div>
 
+        <div
+          v-if="esDocSalida"
+          class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-meta flex items-start gap-2"
+        >
+          <IconAlertTriangle class="size-4 shrink-0 mt-0.5" />
+          <span>
+            Este vínculo figura como concluido pero sin documento de salida. Al registrarlo, el vínculo
+            quedará en estado <strong>inactivo</strong> y la plaza se liberará.
+          </span>
+        </div>
+
         <div v-if="vinculo" class="p-3.5 rounded-xl bg-muted/40 border border-border/80 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
@@ -259,7 +307,7 @@ const handleSubmit = () => {
                 (DNI {{ servidorDni }})
               </span>
             </div>
-            <Badge variant="warning" size="xs">Vínculo Actual</Badge>
+            <Badge variant="warning" size="xs">{{ textos.badge }}</Badge>
           </div>
 
           <div
@@ -426,7 +474,7 @@ const handleSubmit = () => {
           <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3">
             <div class="space-y-1">
               <label for="renuncia-fecha" class="hs-label">
-                Fecha de Renuncia / Cese <span class="text-rose-500">*</span>
+                {{ textos.labelFecha }} <span class="text-rose-500">*</span>
               </label>
               <input
                 id="renuncia-fecha"
@@ -492,15 +540,16 @@ const handleSubmit = () => {
           Cancelar
         </Button>
         <Button
-          variant="danger"
+          :variant="esDocSalida ? 'primary' : 'danger'"
           size="sm"
           type="submit"
           form="renuncia-form"
           class="gap-1.5 shadow-xs cursor-pointer"
           :disabled="isSaving"
         >
-          <IconFileX class="size-3.5" />
-          <span>{{ isSaving ? 'Registrando...' : 'Confirmar Renuncia' }}</span>
+          <IconFileCheck v-if="esDocSalida" class="size-3.5" />
+          <IconFileX v-else class="size-3.5" />
+          <span>{{ isSaving ? textos.accionCargando : textos.accion }}</span>
         </Button>
     </template>
   </Modal>

@@ -95,6 +95,7 @@ const isContactoModalOpen = ref<boolean>(false)
 const isSavingContacto = ref<boolean>(false)
 const isDeletingContacto = ref<boolean>(false)
 const isRenunciaModalOpen = ref<boolean>(false)
+const modoRenuncia = ref<'renuncia' | 'docSalida'>('renuncia')
 const isDocumentoModalOpen = ref<boolean>(false)
 const isVincularUrlModalOpen = ref<boolean>(false)
 const isSubirArchivoModalOpen = ref<boolean>(false)
@@ -253,6 +254,15 @@ const onSavePerfil = async (form: PersonalPerfil) => {
 }
 
 const abrirModalRenuncia = (vinculo: PersonalVinculo) => {
+  modoRenuncia.value = 'renuncia'
+  vinculoARenunciar.value = vinculo
+  isRenunciaModalOpen.value = true
+}
+
+// Vínculo ya concluido al que solo le falta el documento de salida: mismo
+// formulario y endpoint, que deja el vínculo en estado inactivo.
+const abrirModalDocSalida = (vinculo: PersonalVinculo) => {
+  modoRenuncia.value = 'docSalida'
   vinculoARenunciar.value = vinculo
   isRenunciaModalOpen.value = true
 }
@@ -282,13 +292,23 @@ const onSaveRenuncia = async (payload: RenunciaPayload) => {
   try {
     const res = await registrarRenunciaPorVinculo(payload)
     isRenunciaModalOpen.value = false
-    const msg = res?.documento
-      ? `Renuncia registrada con documento ${res.documento}.`
-      : 'Renuncia del vínculo registrada con éxito.'
+    const msg = modoRenuncia.value === 'docSalida'
+      ? res?.documento
+        ? `Documento de salida ${res.documento} registrado. El vínculo quedó inactivo.`
+        : 'Documento de salida registrado. El vínculo quedó inactivo.'
+      : res?.documento
+        ? `Renuncia registrada con documento ${res.documento}.`
+        : 'Renuncia del vínculo registrada con éxito.'
     toast.success(msg)
     await loadWorkerData(currentDni.value)
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : 'Error al registrar la renuncia.')
+    toast.error(
+      err instanceof Error
+        ? err.message
+        : modoRenuncia.value === 'docSalida'
+          ? 'Error al registrar el documento de salida.'
+          : 'Error al registrar la renuncia.',
+    )
   } finally {
     isSavingRenuncia.value = false
   }
@@ -746,6 +766,7 @@ watch(
             v-else-if="activeTab === 'vinculos'"
             :vinculos="vinculos"
             @registrar-renuncia="abrirModalRenuncia"
+            @agregar-doc-salida="abrirModalDocSalida"
             @eliminar-vinculo="abrirModalEliminarVinculo"
             @ver-documento="abrirDocumentoDrawer"
             @ver-eventos="onAbrirEventosDrawer"
@@ -810,6 +831,7 @@ watch(
     <PerfilRenunciaModal
       :is-open="isRenunciaModalOpen"
       :vinculo="vinculoARenunciar"
+      :modo="modoRenuncia"
       :servidor-nombre="perfil?.nombre || ''"
       :servidor-dni="perfil?.dni || currentDni"
       :is-saving="isSavingRenuncia"

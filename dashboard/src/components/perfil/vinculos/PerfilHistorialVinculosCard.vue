@@ -26,6 +26,7 @@ const props = defineProps<Props>()
 
 const emit = defineEmits<{
   (e: 'registrarRenuncia', vinculo: PersonalVinculo): void
+  (e: 'agregarDocSalida', vinculo: PersonalVinculo): void
   (e: 'eliminarVinculo', vinculo: PersonalVinculo): void
   (e: 'verDocumento', payload: { tipo: 'ingreso' | 'salida' | 'evento'; vinculo: PersonalVinculo; evento?: EventoVinculoDetalle; doc?: 'inicio' | 'salida' }): void
   (e: 'verEventos', vinculo: PersonalVinculo): void
@@ -239,16 +240,19 @@ const ariaSort = (key: SortKey) =>
                   <div class="inline-flex items-center gap-0.5">
                     <PerfilVinculoPopover v-if="v.origen !== 'SUNAT'" modo="info" :vinculo="v"
                       @registrar-renuncia="emit('registrarRenuncia', $event)"
+                      @agregar-doc-salida="emit('agregarDocSalida', $event)"
                       @eliminar-vinculo="emit('eliminarVinculo', $event)"
                       @ver-documento="emit('verDocumento', $event)" @ver-eventos="emit('verEventos', $event)"
                       @crear-evento="emit('crearEvento', $event)" />
                     <PerfilVinculoPopover v-if="v.origen !== 'SUNAT' && v.eventos && v.eventos.length > 0" modo="eventos" :vinculo="v"
                       @registrar-renuncia="emit('registrarRenuncia', $event)"
+                      @agregar-doc-salida="emit('agregarDocSalida', $event)"
                       @eliminar-vinculo="emit('eliminarVinculo', $event)"
                       @ver-documento="emit('verDocumento', $event)" @ver-eventos="emit('verEventos', $event)"
                       @crear-evento="emit('crearEvento', $event)" />
                     <PerfilVinculoPopover v-if="v.origen !== 'SUNAT'" modo="acciones" :vinculo="v"
                       @registrar-renuncia="emit('registrarRenuncia', $event)"
+                      @agregar-doc-salida="emit('agregarDocSalida', $event)"
                       @eliminar-vinculo="emit('eliminarVinculo', $event)"
                       @ver-documento="emit('verDocumento', $event)" @ver-eventos="emit('verEventos', $event)"
                       @crear-evento="emit('crearEvento', $event)" />

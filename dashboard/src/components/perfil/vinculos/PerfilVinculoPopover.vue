@@ -40,6 +40,7 @@ const props = withDefaults(defineProps<{ vinculo: PersonalVinculo; modo?: 'info'
 
 const emit = defineEmits<{
   (e: 'registrarRenuncia', vinculo: PersonalVinculo): void
+  (e: 'agregarDocSalida', vinculo: PersonalVinculo): void
   (e: 'eliminarVinculo', vinculo: PersonalVinculo): void
   (e: 'verDocumento', payload: { tipo: 'ingreso' | 'salida' | 'evento'; vinculo: PersonalVinculo; evento?: EventoVinculoDetalle; doc?: 'inicio' | 'salida' }): void
   (e: 'verEventos', vinculo: PersonalVinculo): void
@@ -78,7 +79,10 @@ const estadoLabel = computed(() =>
 const docIngreso = computed(() => [v.value.doc_ingreso, v.value.numero_doc_ingreso].filter(Boolean).join(' N° '))
 const docSalida = computed(() => [v.value.doc_salida, v.value.numero_doc_salida].filter(Boolean).join(' N° '))
 const referencias = computed(() => [v.value.descrip_ingreso, v.value.descrip_salida].filter(Boolean).join(' · '))
-const puedeRenunciar = computed(() => v.value.estado.toLowerCase() !== 'inactivo')
+// Un vínculo vigente puede cesarse; uno ya concluido pero sin documento de
+// salida (estado ámbar) solo necesita que se adjunte ese documento.
+const puedeRenunciar = computed(() => status.value === 'success')
+const faltaDocSalida = computed(() => status.value === 'warning')
 </script>
 
 <template>
@@ -236,6 +240,12 @@ const puedeRenunciar = computed(() => v.value.estado.toLowerCase() !== 'inactivo
             @click="run(() => emit('registrarRenuncia', v))">
             <IconFileX class="size-3.5" />
             Registrar renuncia
+          </button>
+          <button v-if="faltaDocSalida" type="button" role="menuitem"
+            class="w-full flex items-center gap-2 px-2 py-1 rounded-md text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition cursor-pointer text-left"
+            @click="run(() => emit('agregarDocSalida', v))">
+            <IconFileCheck class="size-3.5" />
+            Agregar doc. de salida
           </button>
           <div class="my-1 border-t border-border" role="separator"></div>
           <button type="button" role="menuitem"
