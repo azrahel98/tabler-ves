@@ -12,6 +12,7 @@ import CardDemografiaSindicato from '@/components/dashboard/CardDemografiaSindic
 import CardConteoBarras from '@/components/dashboard/CardConteoBarras.vue'
 import CardMovimientos from '@/components/dashboard/CardMovimientos.vue'
 import { api } from '@/services/api'
+import { swr, peek, TTL_MEDIO } from '@/services/cache'
 import {
   type ResumenPersonal,
   type AreaReport,
@@ -46,41 +47,77 @@ const topBajasPorArea = computed(() => [...bajasPorArea.value].sort((a, b) => b.
 const selectedArea = ref<string | null>(null)
 const selectedRegimen = ref<string | null>(null)
 
-const loadAllData = async () => {
-  isLoading.value = true
+const CACHE_KEY = 'dash:panel'
+
+interface PanelData {
+  resumen: ResumenPersonal
+  areas: AreaReport[]
+  rangosEdad: RangoReport[]
+  rangosAntiguedad: RangoReport[]
+  cumpleanos: Cumpleanero[]
+  nuevos: TrabajadorNuevo[]
+  renuncias: TrabajadorRenuncia[]
+  bajasPorArea: AreaReport[]
+  eventos: EventoVinculo[]
+}
+
+const pedirPanel = async (): Promise<PanelData> => {
+  const [
+    resumenData,
+    areasData,
+    edadData,
+    antiguedadData,
+    cumpleanosData,
+    nuevosData,
+    renunciasData,
+    bajasData,
+    eventosData,
+  ] = await Promise.all([
+    api<ResumenPersonal>('/api/dash/resumen'),
+    api<AreaReport[]>('/api/dash/areareport').catch(() => []),
+    api<RangoReport[]>('/api/dash/rangos_edad').catch(() => []),
+    api<RangoReport[]>('/api/dash/rangos_antiguedad').catch(() => []),
+    api<Cumpleanero[]>('/api/dash/cumpleanos').catch(() => []),
+    api<TrabajadorNuevo[]>('/api/dash/trabajadores_nuevos').catch(() => []),
+    api<TrabajadorRenuncia[]>('/api/dash/report-renuncia').catch(() => []),
+    api<AreaReport[]>('/api/dash/renunciasano').catch(() => []),
+    api<EventoVinculo[]>('/api/dash/reporte_eventos').catch(() => []),
+  ])
+
+  return {
+    resumen: resumenData,
+    areas: areasData,
+    rangosEdad: edadData,
+    rangosAntiguedad: antiguedadData,
+    cumpleanos: cumpleanosData,
+    nuevos: nuevosData,
+    renuncias: renunciasData,
+    bajasPorArea: bajasData,
+    eventos: eventosData,
+  }
+}
+
+const aplicarPanel = (d: PanelData) => {
+  resumen.value = d.resumen
+  areas.value = d.areas
+  rangosEdad.value = d.rangosEdad
+  rangosAntiguedad.value = d.rangosAntiguedad
+  cumpleanos.value = d.cumpleanos
+  nuevos.value = d.nuevos
+  renuncias.value = d.renuncias
+  bajasPorArea.value = d.bajasPorArea
+  eventos.value = d.eventos
+}
+
+const loadAllData = async (force = false) => {
+  // Si ya hay datos cacheados se pintan de una y la revalidación va por
+  // detrás: volver al panel no vuelve a mostrar los esqueletos de carga.
+  isLoading.value = force || !peek<PanelData>(CACHE_KEY)
   errorMessage.value = null
   try {
-    const [
-      resumenData,
-      areasData,
-      edadData,
-      antiguedadData,
-      cumpleanosData,
-      nuevosData,
-      renunciasData,
-      bajasData,
-      eventosData,
-    ] = await Promise.all([
-      api<ResumenPersonal>('/api/dash/resumen'),
-      api<AreaReport[]>('/api/dash/areareport').catch(() => []),
-      api<RangoReport[]>('/api/dash/rangos_edad').catch(() => []),
-      api<RangoReport[]>('/api/dash/rangos_antiguedad').catch(() => []),
-      api<Cumpleanero[]>('/api/dash/cumpleanos').catch(() => []),
-      api<TrabajadorNuevo[]>('/api/dash/trabajadores_nuevos').catch(() => []),
-      api<TrabajadorRenuncia[]>('/api/dash/report-renuncia').catch(() => []),
-      api<AreaReport[]>('/api/dash/renunciasano').catch(() => []),
-      api<EventoVinculo[]>('/api/dash/reporte_eventos').catch(() => []),
-    ])
-
-    resumen.value = resumenData
-    areas.value = areasData
-    rangosEdad.value = edadData
-    rangosAntiguedad.value = antiguedadData
-    cumpleanos.value = cumpleanosData
-    nuevos.value = nuevosData
-    renuncias.value = renunciasData
-    bajasPorArea.value = bajasData
-    eventos.value = eventosData
+    aplicarPanel(
+      await swr(CACHE_KEY, pedirPanel, { ttl: TTL_MEDIO, force, onUpdate: aplicarPanel }),
+    )
   } catch (err: unknown) {
     errorMessage.value = err instanceof Error ? err.message : 'Error al sincronizar las métricas con el servidor.'
   } finally {
@@ -116,7 +153,7 @@ onMounted(() => {
         variant="outline"
         size="sm"
         class="gap-1.5 shrink-0 text-meta cursor-pointer"
-        @click="loadAllData"
+        @click="loadAllData(true)"
       >
         <IconRefresh class="size-3.5" aria-hidden="true" />
         <span>Reintentar</span>

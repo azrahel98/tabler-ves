@@ -5,7 +5,7 @@
  * para no quedar recortado por contenedores con scroll (modales).
  */
 import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { HSSelect } from 'preline/non-auto'
+import HSSelect from 'preline/plugins/select-non-auto'
 import * as FloatingUIDOM from '@floating-ui/dom'
 import { IconChevronDown } from '@tabler/icons-vue'
 import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'

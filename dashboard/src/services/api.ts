@@ -1,5 +1,6 @@
 import { ofetch } from 'ofetch'
 import { isTokenValid } from '@/utils/jwt'
+import { invalidar } from '@/services/cache'
 
 export function getApiBaseUrl(): string {
   const url = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:4010'
@@ -94,6 +95,14 @@ function handleUnauthorized() {
 export const api = ofetch.create({
   baseURL: getApiBaseUrl(),
   onRequest({ options }) {
+    // Cualquier escritura puede dejar obsoleto cualquier listado cacheado
+    // (un vínculo nuevo cambia el panel, el organigrama, los conteos...), así
+    // que se vacía la caché de lecturas y la siguiente vista vuelve a pedir.
+    const metodo = (options.method || 'GET').toString().toUpperCase()
+    if (metodo !== 'GET' && metodo !== 'HEAD') {
+      invalidar()
+    }
+
     const token = localStorage.getItem('crm_token')
     if (token) {
       if (!isTokenValid(token)) {

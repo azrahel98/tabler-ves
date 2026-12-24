@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
+import { prefetchRuta } from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import {
   IconX,
@@ -34,6 +35,17 @@ const emit = defineEmits<{
 
 const route = useRoute()
 const authStore = useAuthStore()
+
+/**
+ * Prefetch delegado: un solo listener en el <nav> en vez de uno por enlace.
+ * Para cuando el usuario suelta el clic, el chunk de la vista ya está en
+ * memoria y la navegación es inmediata.
+ */
+const precargarDesdeEvento = (e: Event) => {
+  const enlace = (e.target as HTMLElement | null)?.closest('a')
+  const href = enlace?.getAttribute('href')
+  if (href && href.startsWith('/')) prefetchRuta(href)
+}
 </script>
 
 <template>
@@ -87,7 +99,7 @@ const authStore = useAuthStore()
         </button>
       </div>
 
-      <nav class="space-y-0.5">
+      <nav class="space-y-0.5" @pointerover="precargarDesdeEvento" @focusin="precargarDesdeEvento">
         <router-link to="/panel"
           class="flex items-center rounded-lg text-meta font-medium transition-colors text-sidebar-nav-foreground hover:bg-sidebar-nav-hover"
           :class="isCollapsed ? 'lg:justify-center lg:px-0 px-3 py-2' : 'px-2.5 py-1.5 gap-2'"

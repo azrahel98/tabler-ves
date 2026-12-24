@@ -267,7 +267,7 @@ onUnmounted(() => {
           mobileOpen
             ? 'fixed top-13 inset-x-2 w-auto sm:absolute sm:top-full sm:start-0 sm:mt-1.5 sm:w-96 sm:inset-x-auto'
             : 'absolute top-full start-0 mt-1.5 w-full sm:w-96',
-          'perfil-scope max-w-[calc(100vw-2rem)] bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden text-meta'
+          'perfil-scope max-w-[calc(100dvw-2rem)] bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden text-meta'
         ]">
         <div
           class="px-3 py-1.5 border-b border-border/80 bg-muted/20 flex items-center justify-between text-micro text-muted-foreground">

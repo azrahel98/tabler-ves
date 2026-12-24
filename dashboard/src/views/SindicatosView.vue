@@ -446,12 +446,12 @@ const handleGuardarAfiliacionMasiva = async () => {
 // Columnas del padrón de afiliados
 const columnsPadron: DataTableColumn[] = [
   { key: 'nombre', label: 'Servidor Afiliado', sortable: true },
-  { key: 'dni', label: 'DNI', sortable: true, width: '110px' },
+  { key: 'dni', label: 'DNI', sortable: true, width: '6.875rem' },
   { key: 'area', label: 'Unidad Orgánica', sortable: true },
   { key: 'cargo', label: 'Cargo', sortable: true },
-  { key: 'regimen', label: 'Régimen', sortable: true, width: '130px' },
-  { key: 'ingreso', label: 'Ingreso', sortable: true, width: '120px' },
-  { key: 'acciones', label: 'Acciones', align: 'right', width: '130px' },
+  { key: 'regimen', label: 'Régimen', sortable: true, width: '8.125rem' },
+  { key: 'ingreso', label: 'Ingreso', sortable: true, width: '7.5rem' },
+  { key: 'acciones', label: 'Acciones', align: 'right', width: '8.125rem' },
 ]
 
 const abrirModalDesafiliar = (trabajador: PersonaSindicato) => {

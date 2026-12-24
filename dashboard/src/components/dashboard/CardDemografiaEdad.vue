@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<Props>(), {
   chartHeight: 'h-38',
 })
 
-const { chartFontSize } = useChartScale()
+const { chartFontSize, chartBarThickness } = useChartScale()
 const themeStore = useThemeStore()
 const isDark = computed(() => themeStore.isDark)
 
@@ -46,7 +46,7 @@ const chartData = computed<ChartData<'bar'>>(() => {
         data: props.rangos.map((r) => r.cantidad),
         backgroundColor: isDark.value ? '#38bdf8' : '#0284c7',
         borderRadius: 4,
-        barThickness: 18,
+        barThickness: chartBarThickness.value,
       },
     ],
   }

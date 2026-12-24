@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/ui/page-header/PageHeader.vue'
 import { api } from '@/services/api'
+import { swr, TTL_MEDIO, TTL_LARGO } from '@/services/cache'
 import { resolveAvatarUrl } from '@/components/dashboard/types'
 import {
   IconChevronLeft,
@@ -72,7 +73,11 @@ const cargarCumpleanos = async (m: number) => {
   mesesCargando.value = new Set(mesesCargando.value).add(m)
   errorCumples.value = false
   try {
-    const lista = await api<Cumpleanero[]>(`/api/dash/cumpleanos_mes?mes=${m}`)
+    const lista = await swr(
+      `calendario:cumpleanos:${m}`,
+      () => api<Cumpleanero[]>(`/api/dash/cumpleanos_mes?mes=${m}`),
+      { ttl: TTL_MEDIO },
+    )
     cumplesPorMes.value = { ...cumplesPorMes.value, [m]: lista ?? [] }
   } catch {
     errorCumples.value = true
@@ -86,7 +91,11 @@ const cargarCumpleanos = async (m: number) => {
 const cargarEspeciales = async (y: number) => {
   if (aniosCargados.has(y)) return
   try {
-    const meses = await api<MesCalendario[]>(`/api/dash/dias_habiles?anio=${y}`)
+    const meses = await swr(
+      `calendario:dias-habiles:${y}`,
+      () => api<MesCalendario[]>(`/api/dash/dias_habiles?anio=${y}`),
+      { ttl: TTL_LARGO },
+    )
     const mapa = { ...especiales.value }
     for (const m of meses ?? []) for (const d of m.dias) mapa[d.fecha] = d
     especiales.value = mapa

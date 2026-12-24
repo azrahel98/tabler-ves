@@ -10,6 +10,7 @@ import {
   fetchActivosPorDistrito,
   type DistritoConteo,
 } from '@/services/personal'
+import { swr, TTL_LARGO } from '@/services/cache'
 import { useThemeStore } from '@/stores/theme'
 import {
   IconRefresh,
@@ -487,11 +488,16 @@ const cargarTodo = async () => {
   isLoading.value = true
   errorMessage.value = null
   try {
-    const [geoRes, activosData] = await Promise.all([
-      fetch('/geo/lima-callao-distritos.geojson').then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status} al cargar GeoJSON`)
-        return res.json()
-      }),
+const [geoRes, activosData] = await Promise.all([
+      swr(
+        'geojson:lima-callao-distritos',
+        () =>
+          fetch('/geo/lima-callao-distritos.geojson').then((res) => {
+            if (!res.ok) throw new Error(`HTTP ${res.status} al cargar GeoJSON`)
+            return res.json()
+          }),
+        { ttl: TTL_LARGO },
+      ),
       fetchActivosPorDistrito(),
     ])
 
@@ -570,8 +576,8 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="lg:col-span-2 h-[420px] lg:h-[560px] bg-muted/40 rounded-xl border border-border"></div>
-        <div class="lg:col-span-1 h-[560px] bg-muted/30 rounded-xl border border-border"></div>
+        <div class="lg:col-span-2 h-[26.25rem] max-h-[75dvh] lg:h-[34rem] bg-muted/40 rounded-xl border border-border"></div>
+        <div class="lg:col-span-1 h-[34rem] max-h-[75dvh] bg-muted/30 rounded-xl border border-border"></div>
       </div>
     </div>
 
@@ -626,7 +632,7 @@ onBeforeUnmount(() => {
                 <div class="lg:col-span-2 space-y-3">
           <div
             ref="mapContainer"
-            class="distritos-map h-[34rem] max-h-[75vh] w-full rounded-xl overflow-hidden border border-border shadow-2xs z-0 bg-card"
+            class="distritos-map h-[34rem] max-h-[75dvh] w-full rounded-xl overflow-hidden border border-border shadow-2xs z-0 bg-card"
           ></div>
 
                     <div class="p-3 bg-card border border-border rounded-xl shadow-2xs flex flex-wrap items-center justify-between gap-3 text-micro">
@@ -661,7 +667,7 @@ onBeforeUnmount(() => {
             </p>
           </div>
 
-                    <div class="space-y-2 max-h-[380px] overflow-y-auto pe-1">
+                    <div class="space-y-2 max-h-[23.75rem] overflow-y-auto pe-1">
             <div
               v-for="(item, index) in rankingMostrado"
               :key="item.nombdist"
@@ -777,10 +783,10 @@ onBeforeUnmount(() => {
   background-color: var(--color-popover, #1e293b);
   color: var(--color-popover-foreground, #ffffff);
   border: 1px solid var(--color-border, #334155);
-  font-size: 0.75rem;
+  font-size: var(--text-meta);
   font-weight: 600;
-  border-radius: 6px;
-  padding: 4px 8px;
+  border-radius: 0.375rem;
+  padding: 0.25rem 0.5rem;
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 }
 .leaflet-custom-tooltip::before {

@@ -81,7 +81,9 @@ const cargarDatos = async () => {
   isLoading.value = true
   errorMessage.value = null
   try {
-    usuarios.value = await listarUsuarios()
+    usuarios.value = await listarUsuarios((frescos) => {
+      usuarios.value = frescos
+    })
   } catch (err: unknown) {
     errorMessage.value = err instanceof Error ? err.message : 'Error al obtener la lista de usuarios.'
   } finally {

@@ -6,6 +6,7 @@ import PageHeader from '@/components/ui/page-header/PageHeader.vue'
 import OrganigramaCard, { type CardNodeData } from '@/components/organigrama/OrganigramaCard.vue'
 import OrganigramaBranch from '@/components/organigrama/OrganigramaBranch.vue'
 import { api } from '@/services/api'
+import { swr, TTL_MEDIO } from '@/services/cache'
 import { getPersonalAvatarUrl, fetchEncargosVigentes } from '@/services/personal'
 import {
   IconSitemap,
@@ -84,9 +85,9 @@ const loadData = async () => {
   errorMessage.value = null
   try {
     const [data, encargosVigentes, eventosRaw, activosRaw] = await Promise.all([
-      api<CardNodeData[]>('/api/dash/organigrama'),
+      swr('GET:/api/dash/organigrama', () => api<CardNodeData[]>('/api/dash/organigrama'), { ttl: TTL_MEDIO }),
       fetchEncargosVigentes().catch(() => null),
-      api<Array<{
+      swr('GET:/api/dash/reporte_eventos', () => api<Array<{
         id: number
         tipo_evento: string
         estado: string | null
@@ -97,13 +98,13 @@ const loadData = async () => {
         fecha_salida: string | null
         fecha_desde: string | null
         fecha_hasta: string | null
-      }>>('/api/dash/reporte_eventos').catch(() => null),
-      api<Array<{
+      }>>('/api/dash/reporte_eventos'), { ttl: TTL_MEDIO }).catch(() => null),
+      swr('GET:/api/dash/activos', () => api<Array<{
         dni: string
         nombre: string
         area: string
         cargo: string
-      }>>('/api/dash/activos').catch(() => null),
+      }>>('/api/dash/activos'), { ttl: TTL_MEDIO }).catch(() => null),
     ])
 
     const tree = Array.isArray(data) ? data : []
@@ -737,7 +738,7 @@ const closeNodeDetail = () => {
 
     <div v-else ref="organigramaContainer"
       class="relative w-full rounded-xl border border-border bg-card shadow-2xs overflow-hidden flex flex-col"
-      :class="isFullscreen ? 'fixed inset-0 z-50 rounded-none border-0 h-screen w-screen' : 'h-[72vh] min-h-[520px] max-h-[860px]'">
+      :class="isFullscreen ? 'fixed inset-0 z-50 rounded-none border-0 h-dvh w-dvw' : 'h-[72dvh] min-h-[26rem] max-h-[54rem]'">
 
       <!-- Barra de herramientas: una sola, compartida con pantalla completa -->
       <div class="flex flex-col lg:flex-row lg:items-center gap-2 border-b border-border bg-card px-3 py-2 shrink-0">

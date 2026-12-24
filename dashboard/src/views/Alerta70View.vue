@@ -61,7 +61,9 @@ const cargarDatos = async () => {
   isLoading.value = true
   errorMessage.value = null
   try {
-    servidores.value = await fetchAlerta70()
+    servidores.value = await fetchAlerta70((frescos) => {
+      servidores.value = frescos
+    })
   } catch (err: unknown) {
     errorMessage.value =
       err instanceof Error ? err.message : 'Error al obtener la lista de servidores en alerta de edad.'
@@ -268,7 +270,7 @@ const irAlPerfil = (dni: string) => {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-7xl space-y-3 px-4 pb-12">
+  <div class="mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col gap-3 px-4">
     <PageHeader title="Alerta 70 Años" subtitle="Calendario de cumpleaños de servidores en edad límite de cese">
       <template #actions>
         <Button variant="ghost" size="sm" class="gap-1.5 text-meta text-muted-foreground hover:text-foreground cursor-pointer"
@@ -289,10 +291,11 @@ const irAlPerfil = (dni: string) => {
       </Button>
     </div>
 
-    <div v-else class="grid grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)] gap-3 items-start">
+    <div v-else
+      class="grid grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)] gap-3 items-start lg:flex-1 lg:min-h-0">
       <!-- Barra lateral -->
-      <aside class="space-y-3">
-        <section class="bg-card border border-border shadow-2xs rounded-xl p-3 space-y-2.5" aria-label="Filtros">
+      <aside class="flex flex-col gap-3 lg:h-full lg:min-h-0">
+        <section class="shrink-0 bg-card border border-border shadow-2xs rounded-xl p-3 space-y-2.5" aria-label="Filtros">
           <div class="flex items-center gap-2.5">
             <span class="size-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
               <IconAlertTriangle class="size-4" />
@@ -332,7 +335,10 @@ const irAlPerfil = (dni: string) => {
           </Button>
         </section>
 
-        <section class="bg-card border border-border shadow-2xs rounded-xl p-3" aria-live="polite">
+        <section
+          class="flex flex-col overflow-hidden bg-card border border-border shadow-2xs rounded-xl lg:flex-1 lg:min-h-0"
+          aria-live="polite">
+          <div class="flex-1 min-h-0 overflow-y-auto p-3">
           <template v-if="diaSeleccionado">
             <div class="flex items-center justify-between gap-2 mb-1.5">
               <p class="text-meta font-semibold text-foreground capitalize">{{ tituloDia }}</p>
@@ -370,7 +376,7 @@ const irAlPerfil = (dni: string) => {
             <p class="text-micro font-semibold uppercase tracking-wider text-muted-foreground mt-3 mb-1.5 pt-2.5 border-t border-border/70">
               CAS excepcional · {{ casExcepcionales.length }}
             </p>
-            <ul class="space-y-1 max-h-64 overflow-y-auto pe-0.5">
+            <ul class="space-y-1 pe-0.5">
               <li v-for="c in casExcepcionales" :key="c.s.dni">
                 <button type="button" class="w-full flex items-center gap-2 rounded-md px-1.5 py-1.5 text-left hover:bg-muted/60 cursor-pointer"
                   @click="irAlPerfil(c.s.dni)">
@@ -392,12 +398,15 @@ const irAlPerfil = (dni: string) => {
               <li v-if="casExcepcionales.length === 0" class="text-micro text-muted-foreground">Sin servidores CAS excepcional.</li>
             </ul>
           </template>
+          </div>
         </section>
       </aside>
 
       <!-- Calendario -->
-      <section class="bg-card border border-border shadow-2xs rounded-xl overflow-hidden min-w-0" aria-label="Calendario mensual">
-        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-border">
+      <section
+        class="flex flex-col bg-card border border-border shadow-2xs rounded-xl overflow-hidden min-w-0 lg:max-h-full"
+        aria-label="Calendario mensual">
+        <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-border">
           <div class="flex items-center gap-2">
             <Button variant="outline" size="xs" class="text-micro cursor-pointer" :disabled="esMesActual" @click="irAHoy">Hoy</Button>
             <div class="flex items-center">
@@ -428,6 +437,7 @@ const irAlPerfil = (dni: string) => {
           </div>
         </div>
 
+        <div class="flex-1 min-h-0 overflow-y-auto">
         <div v-if="isLoading" class="h-96 animate-pulse bg-muted/30" aria-busy="true"></div>
 
         <template v-else>
@@ -513,8 +523,9 @@ const irAlPerfil = (dni: string) => {
             </ul>
           </div>
         </template>
+        </div>
 
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 border-t border-border text-micro text-muted-foreground">
+        <div class="shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 border-t border-border text-micro text-muted-foreground">
           <span v-for="e in ESTADOS" :key="e.id" class="inline-flex items-center gap-1.5">
             <span class="size-1.5 rounded-full" :class="e.dot"></span>{{ e.label }}
           </span>

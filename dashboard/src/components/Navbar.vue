@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import HSDropdown from 'preline/plugins/dropdown-non-auto'
+import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 import { useAuthStore } from '@/stores/auth'
 import { useThemeStore } from '@/stores/theme'
 import NavbarSearch from '@/components/NavbarSearch.vue'
@@ -24,6 +27,22 @@ const router = useRouter()
 const authStore = useAuthStore()
 const themeStore = useThemeStore()
 const notifStore = useNotificacionesStore()
+
+// El router ya no hace `HSStaticMethods.autoInit` tras cada navegación, así
+// que este dropdown se instancia a mano (una sola vez: el navbar vive en el layout).
+const userMenu = ref<HTMLElement | null>(null)
+let userMenuInstance: HSDropdown | null = null
+
+onMounted(() => {
+  if (!userMenu.value) return
+  ensurePrelineCollections()
+  userMenuInstance = new HSDropdown(userMenu.value as ConstructorParameters<typeof HSDropdown>[0])
+})
+
+onBeforeUnmount(() => {
+  safeDestroyPreline(userMenuInstance)
+  userMenuInstance = null
+})
 
 const handleLogout = () => {
   notifStore.resetear()
@@ -63,7 +82,7 @@ const handleLogout = () => {
 
       <div class="h-5 sm:h-6 w-px bg-border mx-0.5 sm:mx-1"></div>
 
-      <div class="hs-dropdown [--placement:bottom-right] relative inline-flex">
+      <div ref="userMenu" class="hs-dropdown [--placement:bottom-right] --prevent-on-load-init relative inline-flex">
         <button id="user-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Menú de usuario"
           class="hs-dropdown-toggle flex items-center gap-1.5 p-1 rounded-lg hover:bg-muted focus:outline-hidden transition cursor-pointer"
           >

@@ -78,7 +78,7 @@ const columns: DataTableColumn[] = [
     key: 'dni',
     label: 'DNI',
     sortable: true,
-    width: '120px',
+    width: '7.5rem',
   },
   {
     key: 'cargo',
@@ -89,19 +89,19 @@ const columns: DataTableColumn[] = [
     key: 'regimen',
     label: 'Régimen',
     sortable: true,
-    width: '140px',
+    width: '8.75rem',
   },
   {
     key: 'sindicato',
     label: 'Sindicato',
     sortable: true,
-    width: '140px',
+    width: '8.75rem',
   },
   {
     key: 'ingreso',
     label: 'Ingreso',
     sortable: true,
-    width: '130px',
+    width: '8.125rem',
   },
 ]
 
@@ -213,7 +213,9 @@ const cargarPersonalArea = async (filtro: { areaId: number } | { area: string })
   isLoadingPersonal.value = true
   errorMessage.value = null
   try {
-    personal.value = await fetchPersonalPorArea(filtro)
+    personal.value = await fetchPersonalPorArea(filtro, (frescos) => {
+      personal.value = frescos
+    })
   } catch (err: unknown) {
     if (err instanceof Error) {
       errorMessage.value = err.message

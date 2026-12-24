@@ -1,4 +1,13 @@
 import { api, getApiBaseUrl } from './api'
+import { swr, TTL_LARGO, TTL_MEDIO } from './cache'
+
+/**
+ * Las funciones de listado aceptan un onUpdate opcional: devuelven al
+ * instante lo que haya en caché y, si estaba vencido, vuelven a llamar con los
+ * datos frescos cuando la revalidación en segundo plano termina. La vista solo
+ * tiene que pasar su propio setter.
+ */
+export type OnUpdate<T> = (data: T) => void
 
 export interface PersonalPerfil {
   dni: string
@@ -370,12 +379,14 @@ export async function registrarRenunciaPorVinculo(payload: RenunciaPayload): Pro
 }
 
 export async function fetchTiposDocumentos(): Promise<TipoDocumentoOption[]> {
-  try {
-    const data = await api<TipoDocumentoOption[]>('/api/dash/documentos')
-    return Array.isArray(data) && data.length > 0 ? data : []
-  } catch {
-    return []
-  }
+  return swr('catalogo:tipos-documento', async () => {
+    try {
+      const data = await api<TipoDocumentoOption[]>('/api/dash/documentos')
+      return Array.isArray(data) && data.length > 0 ? data : []
+    } catch {
+      return []
+    }
+  }, { ttl: TTL_LARGO })
 }
 
 export interface AreaOption {
@@ -414,12 +425,14 @@ export function requiereArea(tipoId: number | string): boolean {
 }
 
 export async function fetchAreas(): Promise<AreaOption[]> {
-  try {
-    const data = await api<AreaOption[]>('/personal/buscar_areas')
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
+  return swr('catalogo:areas', async () => {
+    try {
+      const data = await api<AreaOption[]>('/personal/buscar_areas')
+      return Array.isArray(data) ? data : []
+    } catch {
+      return []
+    }
+  }, { ttl: TTL_LARGO })
 }
 
 export async function crearDocumento(payload: CrearDocumentoPayload): Promise<CrearDocumentoResponse> {
@@ -596,12 +609,14 @@ export interface EncargoVigente {
 }
 
 export async function fetchEncargosVigentes(): Promise<EncargoVigente[]> {
-  try {
-    const data = await api<EncargoVigente[]>('/personal/encargos_vigentes')
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
+  return swr('encargos-vigentes', async () => {
+    try {
+      const data = await api<EncargoVigente[]>('/personal/encargos_vigentes')
+      return Array.isArray(data) ? data : []
+    } catch {
+      return []
+    }
+  }, { ttl: TTL_MEDIO })
 }
 
 export async function fetchEventosVinculo(vinculoId: number): Promise<EventoVinculoDetalle[]> {
@@ -621,12 +636,14 @@ export async function upsertEventoVinculo(payload: EventoVinculoPayload): Promis
 }
 
 export async function fetchCargos(): Promise<CargoOption[]> {
-  try {
-    const data = await api<CargoOption[]>('/personal/buscar_cargos')
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
+  return swr('catalogo:cargos', async () => {
+    try {
+      const data = await api<CargoOption[]>('/personal/buscar_cargos')
+      return Array.isArray(data) ? data : []
+    } catch {
+      return []
+    }
+  }, { ttl: TTL_LARGO })
 }
 
 export interface RegimenCatalogo {
@@ -636,12 +653,14 @@ export interface RegimenCatalogo {
 }
 
 export async function fetchRegimenes(): Promise<RegimenCatalogo[]> {
-  try {
-    const data = await api<RegimenCatalogo[]>('/personal/buscar_regimenes')
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
+  return swr('catalogo:regimenes', async () => {
+    try {
+      const data = await api<RegimenCatalogo[]>('/personal/buscar_regimenes')
+      return Array.isArray(data) ? data : []
+    } catch {
+      return []
+    }
+  }, { ttl: TTL_LARGO })
 }
 
 export interface NuevoTrabajadorPersonal {
@@ -764,22 +783,26 @@ export interface Alerta70Servidor {
   estado: Alerta70Estado
 }
 
-export async function fetchAlerta70(): Promise<Alerta70Servidor[]> {
-  try {
-    const data = await api<Alerta70Servidor[]>('/api/dash/alerta_70')
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
+export async function fetchAlerta70(onUpdate?: OnUpdate<Alerta70Servidor[]>): Promise<Alerta70Servidor[]> {
+  return swr('alerta70', async () => {
+    try {
+      const data = await api<Alerta70Servidor[]>('/api/dash/alerta_70')
+      return Array.isArray(data) ? data : []
+    } catch {
+      return []
+    }
+  }, { ttl: TTL_MEDIO, onUpdate })
 }
 export interface DistritoConteo {
   distrito: string
   cantidad: number
 }
 
-export async function fetchActivosPorDistrito(): Promise<DistritoConteo[]> {
-  const data = await api<DistritoConteo[]>('/api/dash/activos/distrito')
-  return Array.isArray(data) ? data : []
+export async function fetchActivosPorDistrito(onUpdate?: OnUpdate<DistritoConteo[]>): Promise<DistritoConteo[]> {
+  return swr('activos:distrito', async () => {
+    const data = await api<DistritoConteo[]>('/api/dash/activos/distrito')
+    return Array.isArray(data) ? data : []
+  }, { ttl: TTL_MEDIO, onUpdate })
 }
 
 export interface PersonaDistrito {
@@ -803,8 +826,15 @@ export interface DetalleDistrito {
   personas: PersonaDistrito[]
 }
 
-export async function fetchPersonalPorDistrito(distrito: string): Promise<DetalleDistrito> {
-  return await api<DetalleDistrito>(`/personal/activos_por_distrito?distrito=${encodeURIComponent(distrito)}`)
+export async function fetchPersonalPorDistrito(
+  distrito: string,
+  onUpdate?: OnUpdate<DetalleDistrito>,
+): Promise<DetalleDistrito> {
+  return swr(
+    `distrito:${distrito}`,
+    () => api<DetalleDistrito>(`/personal/activos_por_distrito?distrito=${encodeURIComponent(distrito)}`),
+    { ttl: TTL_MEDIO, onUpdate },
+  )
 }
 
 export interface PersonaArea {
@@ -820,13 +850,16 @@ export interface PersonaArea {
 }
 
 export async function fetchPersonalPorArea(
-  filtro: { areaId: number } | { area: string }
+  filtro: { areaId: number } | { area: string },
+  onUpdate?: OnUpdate<PersonaArea[]>,
 ): Promise<PersonaArea[]> {
   const query = 'areaId' in filtro
     ? `area_id=${filtro.areaId}`
     : `area=${encodeURIComponent(filtro.area)}`
-  const data = await api<PersonaArea[]>(`/api/dash/activos/area?${query}`)
-  return Array.isArray(data) ? data : []
+  return swr(`area:${query}`, async () => {
+    const data = await api<PersonaArea[]>(`/api/dash/activos/area?${query}`)
+    return Array.isArray(data) ? data : []
+  }, { ttl: TTL_MEDIO, onUpdate })
 }
 
 export interface SindicatoOption {
@@ -938,22 +971,27 @@ export async function fetchSindicatosCatalogo(): Promise<SindicatoOption[]> {
 
 export async function fetchPersonalPorSindicato(
   filtro: { sindicatoId: number } | { sindicato: string },
+  onUpdate?: OnUpdate<PersonaSindicato[]>,
 ): Promise<PersonaSindicato[]> {
   const query =
     'sindicatoId' in filtro
       ? `sindicato_id=${filtro.sindicatoId}`
       : `sindicato=${encodeURIComponent(filtro.sindicato)}`
-  const data = await api<PersonaSindicato[]>(`/api/dash/activos/sindicato?${query}`)
-  return Array.isArray(data) ? data : []
+  return swr(`sindicato:${query}`, async () => {
+    const data = await api<PersonaSindicato[]>(`/api/dash/activos/sindicato?${query}`)
+    return Array.isArray(data) ? data : []
+  }, { ttl: TTL_MEDIO, onUpdate })
 }
 
-export async function fetchPersonalActivos(): Promise<PersonaSindicato[]> {
-  try {
-    const data = await api<PersonaSindicato[]>('/api/dash/activos')
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
+export async function fetchPersonalActivos(onUpdate?: OnUpdate<PersonaSindicato[]>): Promise<PersonaSindicato[]> {
+  return swr('GET:/api/dash/activos', async () => {
+    try {
+      const data = await api<PersonaSindicato[]>('/api/dash/activos')
+      return Array.isArray(data) ? data : []
+    } catch {
+      return []
+    }
+  }, { ttl: TTL_MEDIO, onUpdate })
 }
 
 export async function agregarSindicatoMasivo(payload: AgregarSindicatoPayload): Promise<string> {

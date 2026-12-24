@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, type Component } from 'vue'
-import { HSDropdown } from 'preline/non-auto'
+import { ref, computed, onMounted, onBeforeUnmount, type Component } from 'vue'
+import HSDropdown from 'preline/plugins/dropdown-non-auto'
 import { useRouter } from 'vue-router'
 import { formatDistanceToNow, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -16,10 +16,25 @@ import {
   IconInfoCircle,
 } from '@tabler/icons-vue'
 import { getPersonalAvatarUrl } from '@/services/personal'
+import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 
 const router = useRouter()
 const notifStore = useNotificacionesStore()
-const DROPDOWN_ID = '#notif-dropdown'
+
+// Instancia propia en vez del autoInit global que hacía el router.
+const dropdownRoot = ref<HTMLElement | null>(null)
+let dropdownInstance: HSDropdown | null = null
+
+onMounted(() => {
+  if (!dropdownRoot.value) return
+  ensurePrelineCollections()
+  dropdownInstance = new HSDropdown(dropdownRoot.value as ConstructorParameters<typeof HSDropdown>[0])
+})
+
+onBeforeUnmount(() => {
+  safeDestroyPreline(dropdownInstance)
+  dropdownInstance = null
+})
 
 type Pestana = 'todas' | 'noleidas'
 const pestana = ref<Pestana>('todas')
@@ -38,7 +53,7 @@ function onOpen() {
 }
 
 function closeDropdown() {
-  HSDropdown.getInstance(DROPDOWN_ID, true)?.element.close()
+  dropdownInstance?.close(true)
 }
 
 function handleNotificationClick(notif: Notificacion) {
@@ -89,7 +104,8 @@ function formatearTiempo(fechaIso: string): string {
 </script>
 
 <template>
-  <div id="notif-dropdown" class="hs-dropdown [--placement:bottom-right] [--auto-close:inside] relative inline-flex">
+  <div id="notif-dropdown" ref="dropdownRoot"
+    class="hs-dropdown [--placement:bottom-right] [--auto-close:inside] --prevent-on-load-init relative inline-flex">
     <button type="button" aria-haspopup="menu" aria-expanded="false" @click="onOpen"
       class="hs-dropdown-toggle relative size-9 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted focus:outline-hidden transition"
       :title="notifStore.totalNoLeidas > 0 ? `${notifStore.totalNoLeidas} notificaciones no leídas` : 'Notificaciones'"
@@ -102,7 +118,7 @@ function formatearTiempo(fechaIso: string): string {
     </button>
 
     <div role="menu" aria-orientation="vertical" aria-label="Notificaciones"
-      class="hs-dropdown-menu hs-dropdown-open:opacity-100 transition-[opacity,margin] duration hidden opacity-0 w-[min(23rem,calc(100vw-1.5rem))] bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden flex-col text-meta">
+      class="hs-dropdown-menu hs-dropdown-open:opacity-100 transition-[opacity,margin] duration hidden opacity-0 w-[min(23rem,calc(100dvw-1.5rem))] bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden flex-col text-meta">
 
       <!-- Cabecera -->
       <div class="px-4 pt-3 flex items-center justify-between gap-3">

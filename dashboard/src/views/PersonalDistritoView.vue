@@ -130,7 +130,9 @@ const cargarDetalleDistrito = async (distrito: string) => {
   isLoadingDetalle.value = true
   errorMessage.value = null
   try {
-    detalle.value = await fetchPersonalPorDistrito(distrito)
+    detalle.value = await fetchPersonalPorDistrito(distrito, (fresco) => {
+      detalle.value = fresco
+    })
   } catch (err: unknown) {
     if (err instanceof Error) {
       errorMessage.value = err.message

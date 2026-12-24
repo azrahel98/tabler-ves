@@ -18,11 +18,15 @@
   }
 
   html {
-    font-size: clamp(12px, 10.73px + 0.3526vw, 17.5px);
+    font-size: clamp(0.90625rem, calc(0.4375rem + min(0.54vw, 1.08vh)), 2.25rem);
+    font-size: clamp(0.90625rem, calc(0.4375rem + min(0.54dvw, 1.08dvh)), 2.25rem);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
     font-size: var(--text-xs);
+    line-height: 1.5;
   }
 
   *:hover {
@@ -30,8 +34,8 @@
   }
 
   ::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
+    width: 0.25rem;
+    height: 0.25rem;
   }
 
   ::-webkit-scrollbar-track {
@@ -63,14 +67,14 @@
   --font-custom-serif: "Domine", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
   --font-custom-mono: "Kode Mono", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
 
-  --text-nano: 0.5625rem;
-  --text-micro: 0.625rem;
-  --text-meta: 0.6875rem;
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-title: 0.9375rem;
+  --text-nano: 0.625rem;
+  --text-micro: 0.6875rem;
+  --text-meta: 0.75rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-title: 1rem;
   --text-title--line-height: 1.3;
-  --text-kpi: 1.125rem;
+  --text-kpi: 1.25rem;
   --text-kpi--line-height: 1.2;
 
   --spacing-control-xs: 1.5rem;
@@ -793,15 +797,15 @@
 }
 
 @utility text-caps-xs {
-  font-size: 0.6875rem;
-  line-height: 1rem;
+  font-size: var(--text-micro);
+  line-height: 1.45;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 @utility text-badge-xs {
-  font-size: 0.6875rem;
-  line-height: 1rem;
+  font-size: var(--text-micro);
+  line-height: 1.45;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   font-weight: 600;

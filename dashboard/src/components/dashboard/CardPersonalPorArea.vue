@@ -47,8 +47,8 @@ watch(
   }
 )
 
-const { chartFontSize } = useChartScale()
-const axisFontSize = computed(() => Math.max(9, chartFontSize.value - 1))
+const { chartFontSize, chartBarThickness } = useChartScale()
+const axisFontSize = computed(() => Math.max(10, chartFontSize.value - 1))
 const themeStore = useThemeStore()
 const isDark = computed(() => themeStore.isDark)
 
@@ -101,7 +101,7 @@ const chartData = computed<ChartData<'bar'>>(() => {
         data: topAreas.value.map((a) => a.cantidad),
         backgroundColor: chartBarColor.value,
         borderRadius: 4,
-        barThickness: 18,
+        barThickness: chartBarThickness.value,
       },
     ],
   }

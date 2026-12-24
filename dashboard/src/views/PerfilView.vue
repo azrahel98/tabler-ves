@@ -58,6 +58,7 @@ import {
   type DocumentoData,
   type RegistrarUrlPayload,
 } from '@/services/personal'
+import { swr, peek, TTL_CORTO } from '@/services/cache'
 import {
   type DocumentoVinculoInfo,
   type TipoDocumentoVinculo,
@@ -152,36 +153,77 @@ const copyToClipboard = async (text: string, fieldId: string) => {
   } catch {}
 }
 
+interface LegajoCompleto {
+  perfil: PersonalPerfil
+  banco: PersonalBanco | null
+  grados: PersonalGrado[]
+  contacto: PersonalContacto | null
+  vinculos: PersonalVinculo[]
+  archivos: PersonalArchivo[]
+  documentos: PersonalDocumento[]
+  eventosVinculoActivo: EventoVinculoDetalle[]
+}
+
+const pedirLegajo = async (dni: string): Promise<LegajoCompleto> => {
+  const [p, b, g, c, v, a, d] = await Promise.all([
+    fetchPersonalPerfil(dni),
+    fetchPersonalBanco(dni),
+    fetchPersonalGrados(dni),
+    fetchPersonalContacto(dni),
+    fetchPersonalVinculos(dni),
+    fetchPersonalArchivos(dni),
+    fetchPersonalDocumentos(dni),
+  ])
+
+  const vActivo =
+    v.filter((item) => item.origen !== 'SUNAT').find((item) => item.estado.toLowerCase() === 'activo') ||
+    v.filter((item) => item.origen !== 'SUNAT')[0] ||
+    null
+
+  let eventos: EventoVinculoDetalle[] = []
+  if (vActivo?.eventos) eventos = vActivo.eventos
+  else if (vActivo?.id) eventos = await fetchEventosVinculo(vActivo.id)
+
+  return {
+    perfil: p,
+    banco: b,
+    grados: g,
+    contacto: c,
+    vinculos: v,
+    archivos: a,
+    documentos: d,
+    eventosVinculoActivo: eventos,
+  }
+}
+
+const aplicarLegajo = (l: LegajoCompleto) => {
+  perfil.value = l.perfil
+  banco.value = l.banco
+  grados.value = l.grados
+  contacto.value = l.contacto
+  vinculos.value = l.vinculos
+  archivos.value = l.archivos
+  documentos.value = l.documentos
+  eventosVinculoActivo.value = l.eventosVinculoActivo
+}
+
 const loadWorkerData = async (dni: string) => {
-  isLoading.value = true
+  const clave = `legajo:${dni}`
+  // Volver a un legajo ya consultado (o al que se venía) se pinta al instante
+  // y la revalidación llega por detrás, sin esqueleto de carga de por medio.
+  isLoading.value = !peek<LegajoCompleto>(clave)
   loadError.value = null
   currentDni.value = dni
   try {
-    const [p, b, g, c, v, a, d] = await Promise.all([
-      fetchPersonalPerfil(dni),
-      fetchPersonalBanco(dni),
-      fetchPersonalGrados(dni),
-      fetchPersonalContacto(dni),
-      fetchPersonalVinculos(dni),
-      fetchPersonalArchivos(dni),
-      fetchPersonalDocumentos(dni),
-    ])
-    perfil.value = p
-    banco.value = b
-    grados.value = g
-    contacto.value = c
-    vinculos.value = v
-    archivos.value = a
-    documentos.value = d
-
-    const vActivo = v.filter((item) => item.origen !== 'SUNAT').find((item) => item.estado.toLowerCase() === 'activo') || v.filter((item) => item.origen !== 'SUNAT')[0] || null
-    if (vActivo?.eventos) {
-      eventosVinculoActivo.value = vActivo.eventos
-    } else if (vActivo?.id) {
-      eventosVinculoActivo.value = await fetchEventosVinculo(vActivo.id)
-    } else {
-      eventosVinculoActivo.value = []
-    }
+    aplicarLegajo(
+      await swr(clave, () => pedirLegajo(dni), {
+        ttl: TTL_CORTO,
+        onUpdate: (fresco) => {
+          // Solo si el usuario sigue en ese mismo legajo.
+          if (currentDni.value === dni) aplicarLegajo(fresco)
+        },
+      }),
+    )
   } catch (err) {
     loadError.value = err instanceof Error ? err.message : 'No se pudo conectar con el servicio de legajo digital. Verifique la conexión con el servidor.'
   } finally {

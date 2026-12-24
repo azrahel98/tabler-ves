@@ -11,7 +11,7 @@ const openStack: string[] = []
  * (salvo `persistent`), el padre decide si cierra.
  */
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId } from 'vue'
-import { HSOverlay } from 'preline/non-auto'
+import HSOverlay from 'preline/plugins/overlay-non-auto'
 import { IconX } from '@tabler/icons-vue'
 import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 

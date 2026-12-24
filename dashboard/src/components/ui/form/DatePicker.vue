@@ -4,14 +4,31 @@
  * v-model usa formato ISO (YYYY-MM-DD); el input muestra DD/MM/YYYY.
  */
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import lodash from 'lodash'
-import { HSDatepicker } from 'preline/non-auto'
+import type HSDatepickerType from 'preline/plugins/datepicker-non-auto'
 import { IconCalendar } from '@tabler/icons-vue'
 import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 
-// HSDatepicker espera lodash como global `_`.
-const g = window as unknown as { _?: unknown }
-if (!g._) g._ = lodash
+/**
+ * El datepicker de Preline + lodash (su dependencia global `_`) pesan ~350 kB:
+ * más que ninguna vista. Se cargan bajo demanda, la primera vez que un
+ * DatePicker se monta de verdad, en vez de viajar con el chunk de la vista que
+ * lo declara. El <input> se pinta al instante igual; solo el calendario se
+ * engancha un tick después.
+ */
+let cargaPreline: Promise<typeof HSDatepickerType> | null = null
+
+const cargarDatepicker = (): Promise<typeof HSDatepickerType> => {
+  cargaPreline ??= Promise.all([
+    import('preline/plugins/datepicker-non-auto'),
+    import('lodash'),
+  ]).then(([mod, lodashMod]) => {
+    // HSDatepicker espera lodash como global `_`.
+    const g = window as unknown as { _?: unknown }
+    if (!g._) g._ = lodashMod.default ?? lodashMod
+    return mod.default
+  })
+  return cargaPreline
+}
 
 const props = withDefaults(
   defineProps<{
@@ -28,7 +45,7 @@ const props = withDefaults(
 const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>()
 
 const input = ref<HTMLInputElement | null>(null)
-let instance: HSDatepicker | null = null
+let instance: HSDatepickerType | null = null
 let lastEmitted = props.modelValue
 
 // Muestra DD/MM/YYYY a partir de un ISO (sin pasar por Date para evitar desfases de zona horaria).
@@ -46,7 +63,9 @@ const onChange = (e: Event) => {
 
 let isUnmounted = false
 
-const build = () => {
+const build = async () => {
+  if (isUnmounted || !input.value) return
+  const HSDatepicker = await cargarDatepicker()
   if (isUnmounted || !input.value) return
   input.value.removeEventListener('change.hs.datepicker', onChange)
   safeDestroyPreline(instance)
@@ -65,7 +84,9 @@ const build = () => {
   input.value.value = display(props.modelValue)
 }
 
-onMounted(build)
+onMounted(() => {
+  void build()
+})
 
 onBeforeUnmount(() => {
   isUnmounted = true
@@ -80,7 +101,7 @@ watch(
   (val) => {
     if (val !== lastEmitted) {
       lastEmitted = val
-      build()
+      void build()
     }
   },
 )

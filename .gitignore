@@ -4,5 +4,9 @@
 # Configuración local de Claude Code: personal, fuera del control de versiones
 .claude/settings.local.json
 .claude/
+
+# Configuración local de Impeccable: fuera del control de versiones
+.impeccable/
+
 # Documentación/notas en Markdown: fuera del control de versiones
 *.md

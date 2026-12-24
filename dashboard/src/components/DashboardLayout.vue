@@ -5,6 +5,7 @@ import Navbar from '@/components/Navbar.vue'
 import NotificationToast from '@/components/NotificationToast.vue'
 import AppToaster from '@/components/AppToaster.vue'
 import { useNotificacionesStore } from '@/stores/notificaciones'
+import { prefetchRutasEnReposo } from '@/router'
 
 const isSidebarOpen = ref(false)
 const isSidebarCollapsed = ref(false)
@@ -29,6 +30,7 @@ onMounted(() => {
   evaluateSidebarResponsiveState()
   window.addEventListener('resize', onWindowResize)
   notifStore.inicializar()
+  prefetchRutasEnReposo()
 })
 
 onUnmounted(() => {
@@ -52,7 +54,7 @@ const toggleCollapse = () => {
       <Navbar @toggle-sidebar="isSidebarOpen = !isSidebarOpen" @toggle-collapse="toggleCollapse" />
 
       <div class="flex-1 min-h-0 overflow-y-auto">
-        <main class="flex-1 p-4 pb-8 max-w-[96rem] w-full mx-auto">
+        <main class="flex-1 h-full p-4 pb-8 max-w-[96rem] w-full mx-auto">
           <router-view />
         </main>
       </div>

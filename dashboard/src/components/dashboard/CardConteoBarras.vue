@@ -37,7 +37,7 @@ const props = withDefaults(defineProps<Props>(), {
   maxLabelLength: 32,
 })
 
-const { chartFontSize } = useChartScale()
+const { chartFontSize, chartBarThickness } = useChartScale()
 const themeStore = useThemeStore()
 const isDark = computed(() => themeStore.isDark)
 
@@ -58,7 +58,7 @@ const chartData = computed<ChartData<'bar'>>(() => {
         data: props.items.map((i) => i.cantidad),
         backgroundColor: chartBarColor.value,
         borderRadius: 4,
-        barThickness: 18,
+        barThickness: chartBarThickness.value,
       },
     ],
   }

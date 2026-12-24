@@ -87,6 +87,9 @@ const renderGoogleButton = () => {
     const targetEl = document.getElementById('google-btn-container')
     if (targetEl) {
       targetEl.innerHTML = ''
+      const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      const availablePx = targetEl.parentElement?.clientWidth ? targetEl.parentElement.clientWidth - 8 : 320
+      const btnWidth = Math.min(400, Math.max(200, Math.min(availablePx, Math.round(rootPx * 20))))
       google.accounts.id.renderButton(targetEl, {
         type: 'standard',
         theme: themeStore.isDark ? 'filled_black' : 'outline',
@@ -94,7 +97,7 @@ const renderGoogleButton = () => {
         text: mode.value === 'login' ? 'signin_with' : 'signup_with',
         shape: 'rectangular',
         logo_alignment: 'left',
-        width: 320,
+        width: btnWidth,
       })
     }
   }
@@ -218,7 +221,7 @@ const handleAuthError = (err: unknown) => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-background-1 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
+  <div class="min-h-dvh bg-background-1 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
     <div class="sm:mx-auto sm:w-full sm:max-w-md text-center">
       <div
         class="inline-flex size-12 rounded-2xl bg-primary text-primary-foreground items-center justify-center font-bold shadow-md mb-4">

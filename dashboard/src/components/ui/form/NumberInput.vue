@@ -4,7 +4,7 @@
  * Nota: el plugin nunca deja el campo vacío; al iniciar o borrar vuelve a `min`.
  */
 import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { HSInputNumber } from 'preline/non-auto'
+import HSInputNumber from 'preline/plugins/input-number-non-auto'
 import { IconMinus, IconPlus } from '@tabler/icons-vue'
 import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 

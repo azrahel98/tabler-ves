@@ -4,7 +4,7 @@
  * La instancia se crea por componente para que funcione con contenido dinámico.
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { HSDropdown } from 'preline/non-auto'
+import HSDropdown from 'preline/plugins/dropdown-non-auto'
 import { IconChevronDown, IconCheck } from '@tabler/icons-vue'
 import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 

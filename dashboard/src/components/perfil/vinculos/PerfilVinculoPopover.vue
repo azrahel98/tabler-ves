@@ -5,7 +5,7 @@
  * filtros, orden y paginación.
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { HSTooltip } from 'preline/non-auto'
+import HSTooltip from 'preline/plugins/tooltip-non-auto'
 import Badge from '@/components/ui/badge/Badge.vue'
 import { ensurePrelineCollections, safeDestroyPreline } from '@/lib/preline'
 import {

@@ -84,7 +84,7 @@ const columns: DataTableColumn[] = [
     key: 'dni',
     label: 'DNI',
     sortable: true,
-    width: '110px',
+    width: '6.875rem',
   },
   {
     key: 'nombre',
@@ -95,13 +95,13 @@ const columns: DataTableColumn[] = [
     key: 'regimen',
     label: 'Régimen',
     sortable: true,
-    width: '120px',
+    width: '7.5rem',
   },
   {
     key: 'campo',
     label: 'Campo Comparado',
     sortable: true,
-    width: '190px',
+    width: '11.875rem',
   },
   {
     key: 'valor_propio',
@@ -117,7 +117,7 @@ const columns: DataTableColumn[] = [
     key: 'resultado',
     label: 'Resultado',
     sortable: true,
-    width: '150px',
+    width: '9.375rem',
     align: 'center',
   },
 ]
@@ -128,13 +128,13 @@ const columnasCambios: DataTableColumn[] = [
     key: 'dni',
     label: 'DNI',
     sortable: true,
-    width: '110px',
+    width: '6.875rem',
   },
   {
     key: 'nombre',
     label: 'Servidor Público',
     sortable: true,
-    width: '240px',
+    width: '15rem',
   },
   {
     key: 'campos',
@@ -145,7 +145,7 @@ const columnasCambios: DataTableColumn[] = [
     key: 'estado',
     label: 'Estado',
     sortable: false,
-    width: '160px',
+    width: '10rem',
     align: 'center',
   },
 ]
@@ -156,7 +156,7 @@ const columnasOmitidos: DataTableColumn[] = [
     key: 'dni',
     label: 'DNI',
     sortable: true,
-    width: '110px',
+    width: '6.875rem',
   },
   {
     key: 'nombre',
@@ -167,19 +167,19 @@ const columnasOmitidos: DataTableColumn[] = [
     key: 'fecha_ingreso_sistema',
     label: 'Fecha en Sistema',
     sortable: true,
-    width: '160px',
+    width: '10rem',
   },
   {
     key: 'fecha_ingreso_airhsp',
     label: 'Fecha en AIRHSP',
     sortable: true,
-    width: '160px',
+    width: '10rem',
   },
   {
     key: 'observacion',
     label: 'Observación',
     sortable: false,
-    width: '160px',
+    width: '10rem',
     align: 'center',
   },
 ]
